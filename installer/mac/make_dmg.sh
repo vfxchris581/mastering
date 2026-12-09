@@ -9,6 +9,7 @@
 # Binaries are ad-hoc signed. For public distribution sign with a Developer ID and notarize
 # (see docs/INSTALLING.md).
 set -euo pipefail
+set -x
 
 ART="$1"; VERSION="$2"; OUT="$3"
 APP="$ART/Standalone/AURUM Master.app"
@@ -31,9 +32,10 @@ cp -R "$APP" "$ROOT/Applications/"
 cp -R "$VST3" "$ROOT/Library/Audio/Plug-Ins/VST3/"
 pkgbuild --analyze --root "$ROOT" "$WORK/components.plist"
 # never relocate bundles to wherever an older copy happens to live
-COUNT=$(/usr/libexec/PlistBuddy -c "Print" "$WORK/components.plist" | grep -c "RootRelativeBundlePath" || true)
-for ((i = 0; i < COUNT; i++)); do
-  /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$WORK/components.plist"
+i=0
+while /usr/libexec/PlistBuddy -c "Print :$i:RootRelativeBundlePath" "$WORK/components.plist" >/dev/null 2>&1; do
+  /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$WORK/components.plist" || true
+  i=$((i + 1))
 done
 pkgbuild --root "$ROOT" --component-plist "$WORK/components.plist" \
          --identifier com.vfxaudio.aurummaster --version "$VERSION" --install-location / \
@@ -62,5 +64,10 @@ EOF
 
 DMG="$OUT/AURUM-Master-$VERSION-macOS.dmg"
 rm -f "$DMG"
-hdiutil create -volname "AURUM Master $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+# hdiutil is known to fail intermittently on CI runners ("Resource busy"): retry
+for attempt in 1 2 3 4 5; do
+  if hdiutil create -volname "AURUM Master $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG"; then break; fi
+  echo "hdiutil failed (attempt $attempt), retrying"; sleep 5
+  [ "$attempt" = 5 ] && exit 1
+done
 echo "created $DMG"
