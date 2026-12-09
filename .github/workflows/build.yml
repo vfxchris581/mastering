@@ -1,0 +1,133 @@
+name: Build, test & package
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  # -------------------------------------------------------------------------------------
+  # Linux: fastest feedback. Builds everything, runs the full objective DSP test-suite,
+  # renders the editor headlessly and runs the export round trip.
+  # -------------------------------------------------------------------------------------
+  linux:
+    name: Linux (tests + headless UI check)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev \
+            libglu1-mesa-dev mesa-common-dev
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DAURUM_BUILD_UI_CHECK=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Objective DSP tests
+        run: |
+          ctest --test-dir build --output-on-failure --parallel 4 --timeout 1800
+          ./build/aurum_dsp_tests > measurements.txt
+      - name: Headless UI snapshots + export round trip
+        run: ./build/AurumUiCheck_artefacts/$BUILD_TYPE/AurumUiCheck ui-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-report-linux
+          path: |
+            measurements.txt
+            ui-check/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURUM-Master-Linux-x64
+          path: |
+            build/AurumMaster_artefacts/${{ env.BUILD_TYPE }}/VST3
+            build/AurumMaster_artefacts/${{ env.BUILD_TYPE }}/Standalone
+
+  # -------------------------------------------------------------------------------------
+  # macOS: universal binary (Apple Silicon + Intel), DMG with drag-install + .pkg installer
+  # -------------------------------------------------------------------------------------
+  macos:
+    name: macOS (universal, DMG)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: brew install ninja || true
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Objective DSP tests
+        run: ctest --test-dir build --output-on-failure --parallel 3 --timeout 1800
+      - name: Verify universal binaries
+        run: |
+          lipo -info "build/AurumMaster_artefacts/$BUILD_TYPE/Standalone/AURUM Master.app/Contents/MacOS/AURUM Master"
+          lipo -info "build/AurumMaster_artefacts/$BUILD_TYPE/VST3/AURUM Master.vst3/Contents/MacOS/AURUM Master"
+      - name: Package DMG
+        run: |
+          VERSION=$(grep -m1 -E "project\(AurumMaster VERSION" CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')
+          bash installer/mac/make_dmg.sh "build/AurumMaster_artefacts/$BUILD_TYPE" "$VERSION" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURUM-Master-macOS
+          path: dist/*.dmg
+
+  # -------------------------------------------------------------------------------------
+  # Windows: x64, Inno Setup installer
+  # -------------------------------------------------------------------------------------
+  windows:
+    name: Windows (x64, installer)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config ${{ env.BUILD_TYPE }} --parallel
+      - name: Objective DSP tests
+        run: ctest --test-dir build -C ${{ env.BUILD_TYPE }} --output-on-failure --parallel 3 --timeout 1800
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(AurumMaster VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DBuildDir=$PWD\build\AurumMaster_artefacts\${{ env.BUILD_TYPE }}" "/O$PWD\dist" installer\windows\AurumMaster.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURUM-Master-Windows-x64
+          path: dist/*.exe
+
+  # -------------------------------------------------------------------------------------
+  # Release: on version tags, attach installers to a GitHub release
+  # -------------------------------------------------------------------------------------
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ linux, macos, windows ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/AURUM-Master-macOS/*.dmg
+            artifacts/AURUM-Master-Windows-x64/*.exe
+            artifacts/test-report-linux/measurements.txt
+          generate_release_notes: true
