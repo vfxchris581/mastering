@@ -23,7 +23,7 @@ jobs:
     name: Linux (tests + headless UI check)
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -40,13 +40,13 @@ jobs:
           ./build/aurum_dsp_tests > measurements.txt
       - name: Headless UI snapshots + export round trip
         run: ./build/AurumUiCheck_artefacts/$BUILD_TYPE/AurumUiCheck ui-check
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: test-report-linux
           path: |
             measurements.txt
             ui-check/*.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: AURUM-Master-Linux-x64
           path: |
@@ -58,9 +58,9 @@ jobs:
   # -------------------------------------------------------------------------------------
   macos:
     name: macOS (universal, DMG)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install Ninja
         run: brew install ninja || true
       - name: Configure
@@ -77,7 +77,7 @@ jobs:
         run: |
           VERSION=$(grep -m1 -E "project\(AurumMaster VERSION" CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')
           bash installer/mac/make_dmg.sh "build/AurumMaster_artefacts/$BUILD_TYPE" "$VERSION" dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: AURUM-Master-macOS
           path: dist/*.dmg
@@ -89,7 +89,7 @@ jobs:
     name: Windows (x64, installer)
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure
         run: cmake -B build -G "Visual Studio 17 2022" -A x64
       - name: Build
@@ -105,7 +105,7 @@ jobs:
         run: |
           $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(AurumMaster VERSION ([0-9.]+)').Matches[0].Groups[1].Value
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DBuildDir=$PWD\build\AurumMaster_artefacts\${{ env.BUILD_TYPE }}" "/O$PWD\dist" installer\windows\AurumMaster.iss
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: AURUM-Master-Windows-x64
           path: dist/*.exe
@@ -121,7 +121,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: artifacts
       - uses: softprops/action-gh-release@v2
