@@ -10,28 +10,30 @@ namespace
 
     // Starting points, not "magic settings": every mastering job still needs ears.
     // Choice parameters use their index (lim_mode: 0 Clear, 1 Tight, 2 Punchy, 3 Loud).
+    // Choice parameters use their index:
+    //   comp_ratio 0=2:1 1=4:1 2=10:1 | comp_attack 0=0.1 1=0.3 2=1 3=3 4=10 5=30 ms | comp_release 0=0.1 1=0.3 2=0.6 3=1.2 s 4=Auto
     const std::vector<Factory>& factoryPresets()
     {
         static const std::vector<Factory> f = {
             { "Init", {} },
-            { "Transparent -14 LUFS", { { pid::limMode, 0 }, { pid::limInput, 4.0f }, { pid::limCeiling, -1.0f },
-                                        { pid::compRatio, 1.4f }, { pid::compThreshold, -18.0f }, { pid::compAttack, 30.0f } } },
-            { "Gentle Acoustic / Jazz", { { pid::limMode, 0 }, { pid::limInput, 2.0f }, { pid::limCeiling, -1.0f },
-                                          { pid::compRatio, 1.3f }, { pid::compThreshold, -20.0f }, { pid::compAttack, 50.0f },
-                                          { pid::compRelease, 600.0f } } },
-            { "Punchy Rock", { { pid::limMode, 2 }, { pid::limInput, 6.0f }, { pid::limCeiling, -1.0f }, { pid::loPunch, 45.0f },
-                               { pid::detail, 30.0f }, { pid::compRatio, 2.0f }, { pid::compThreshold, -16.0f }, { pid::compAttack, 25.0f } } },
-            { "Modern Pop Loud", { { pid::limMode, 3 }, { pid::limInput, 8.0f }, { pid::limCeiling, -1.0f }, { pid::loPunch, 30.0f },
-                                   { pid::detail, 25.0f }, { pid::saturation, 15.0f }, { pid::compRatio, 1.8f }, { pid::compThreshold, -16.0f } } },
-            { "Hip-Hop Low End", { { pid::limMode, 1 }, { pid::limInput, 7.0f }, { pid::limCeiling, -1.0f }, { pid::loPunch, 60.0f },
-                                   { pid::loPunchFreq, 90.0f }, { pid::compRatio, 2.0f }, { pid::compScHpf, 60.0f } } },
-            { "EDM Club", { { pid::limMode, 3 }, { pid::limInput, 10.0f }, { pid::limCeiling, -0.5f }, { pid::drive, 30.0f },
-                            { pid::saturation, 25.0f }, { pid::loPunch, 35.0f }, { pid::detail, 20.0f } } },
-            { "Mid/Side Glue", { { pid::limMode, 0 }, { pid::limInput, 4.0f }, { pid::compStereo, 1 }, { pid::compMsLink, 50.0f },
-                                 { pid::compGrWidth, 80.0f }, { pid::compRatio, 2.0f }, { pid::compThreshold, -20.0f } } },
-            { "Streaming Safe (-1 dBTP)", { { pid::limMode, 1 }, { pid::limInput, 5.0f }, { pid::limCeiling, -1.0f }, { pid::truePeak, 1.0f } } },
-            { "CD Final 16-bit", { { pid::limMode, 0 }, { pid::limInput, 6.0f }, { pid::limCeiling, -0.3f }, { pid::ditherBits, 1 },
-                                   { pid::noiseShape, 3 } } },
+            { "Transparent Master", { { pid::compThreshold, -14.0f }, { pid::compRatio, 0 }, { pid::compAttack, 5 }, { pid::compRelease, 4 },
+                                      { pid::limThreshold, -4.0f }, { pid::limCeiling, -1.0f }, { pid::limCharacter, 8.0f } } },
+            { "Mix Bus Glue", { { pid::compThreshold, -18.0f }, { pid::compRatio, 0 }, { pid::compAttack, 5 }, { pid::compRelease, 4 },
+                                { pid::compMakeup, 2.0f }, { pid::limThreshold, -1.0f }, { pid::limCharacter, 7.0f } } },
+            { "Punchy Drum Bus", { { pid::compThreshold, -22.0f }, { pid::compRatio, 1 }, { pid::compAttack, 4 }, { pid::compRelease, 0 },
+                                   { pid::compMakeup, 4.0f }, { pid::compMix, 60.0f }, { pid::limThreshold, -3.0f }, { pid::limCharacter, 4.0f } } },
+            { "Modern Pop Loud", { { pid::compThreshold, -14.0f }, { pid::compRatio, 0 }, { pid::compAttack, 4 }, { pid::compRelease, 4 },
+                                   { pid::limThreshold, -9.0f }, { pid::limCharacter, 4.0f }, { pid::clipAmount, 35.0f }, { pid::clipShape, 40.0f } } },
+            { "EDM Club", { { pid::compThreshold, -16.0f }, { pid::compRatio, 1 }, { pid::compAttack, 3 }, { pid::compRelease, 0 },
+                            { pid::limThreshold, -12.0f }, { pid::limCeiling, -0.3f }, { pid::limCharacter, 2.0f },
+                            { pid::clipAmount, 60.0f }, { pid::clipShape, 60.0f }, { pid::clipHarmonics, 20.0f } } },
+            { "Hip-Hop Low End", { { pid::compThreshold, -16.0f }, { pid::compRatio, 0 }, { pid::compAttack, 5 }, { pid::compRelease, 1 },
+                                   { pid::compScHpf, 90.0f }, { pid::limThreshold, -8.0f }, { pid::limCharacter, 5.0f }, { pid::clipAmount, 25.0f } } },
+            { "Acoustic / Jazz", { { pid::compThreshold, -20.0f }, { pid::compRatio, 0 }, { pid::compAttack, 5 }, { pid::compRelease, 3 },
+                                   { pid::compMix, 70.0f }, { pid::limThreshold, -3.0f }, { pid::limCharacter, 10.0f } } },
+            { "Streaming -1 dBTP", { { pid::limThreshold, -6.0f }, { pid::limCeiling, -1.0f }, { pid::limCharacter, 6.0f }, { pid::truePeak, 1.0f } } },
+            { "CD Final 16-bit", { { pid::limThreshold, -6.0f }, { pid::limCeiling, -0.3f }, { pid::limCharacter, 6.0f },
+                                   { pid::ditherBits, 1 }, { pid::noiseShape, 3 } } },
         };
         return f;
     }

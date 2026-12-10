@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(AurumMaster VERSION 1.0.0 LANGUAGES C CXX)
+project(AurumMaster VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,13 +18,12 @@ set(AURUM_JUCE_PATH "" CACHE PATH "Use a local JUCE checkout instead of download
 # DSP core: framework-free, shared bit-for-bit by the plug-in, the standalone app and tests
 # ---------------------------------------------------------------------------------------
 add_library(aurum_dsp STATIC
-    source/dsp/Compressor.cpp
+    source/dsp/BusCompressor.cpp
     source/dsp/Limiter.cpp
     source/dsp/LoudnessMeter.cpp
     source/dsp/MasteringEngine.cpp
     source/dsp/Oversampler.cpp
     source/dsp/Resampler.cpp
-    source/dsp/TransientEngine.cpp
     source/dsp/TruePeak.cpp)
 target_include_directories(aurum_dsp PUBLIC source)
 set_target_properties(aurum_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -45,8 +44,8 @@ if(AURUM_BUILD_TESTS)
     if(NOT MSVC)
         target_compile_options(aurum_dsp_tests PRIVATE -O3)
     endif()
-    foreach(suite loudness truepeak oversampler nulls ceiling modes punch distortion
-                  compressor stereo transients dither robustness resampler)
+    foreach(suite loudness truepeak oversampler nulls ceiling character softclip distortion
+                  compressor stereo dither robustness resampler)
         add_test(NAME dsp_${suite} COMMAND aurum_dsp_tests ${suite})
     endforeach()
 endif()

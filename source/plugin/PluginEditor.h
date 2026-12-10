@@ -22,13 +22,11 @@ public:
     static constexpr int kStandaloneH = 72;
 
 private:
-    /** Fixed-size design surface, scaled as a whole to the window size (crisp vector graphics). */
     class Canvas : public juce::Component
     {
     public:
         explicit Canvas (AurumEditor& e) : ed (e) {}
         void paint (juce::Graphics& g) override;
-        void resized() override;
         AurumEditor& ed;
     };
 
@@ -39,7 +37,9 @@ private:
     void savePresetDialog();
     void deletePresetDialog();
     void applyTarget();
+    void setParam (const char* id, float value);
     int canvasHeight() const { return kDesignH + (standalone != nullptr ? kStandaloneH : 0); }
+    static void caption (juce::Label& l, const juce::String& text);
 
     AurumProcessor& proc;
     juce::AudioProcessorValueTreeState& state;
@@ -48,7 +48,7 @@ private:
     juce::TooltipWindow tooltips { this, 600 };
     Canvas canvas { *this };
     bool advanced = false;
-    juce::Rectangle<int> compArea, maxArea, meterArea, bottomArea, headerArea, ditherArea, monitorArea;
+    juce::Rectangle<int> compArea, maxArea, clipArea, meterArea, bottomArea, headerArea, monitorArea;
 
     // header
     juce::ComboBox presetBox;
@@ -56,33 +56,35 @@ private:
                      undoBtn { "Undo" }, redoBtn { "Redo" }, easyBtn { "Easy" }, advBtn { "Advanced" };
     ParamToggle bypassBtn { state, pid::bypass, "Bypass", &undo, colours::red };
 
-    // compressor
+    // bus compressor
     ParamToggle compOn { state, pid::compOn, "On", &undo };
-    Knob cRatio { state, pid::compRatio, "Ratio", &undo }, cAttack { state, pid::compAttack, "Attack", &undo },
-         cRelease { state, pid::compRelease, "Release", &undo }, cThreshold { state, pid::compThreshold, "Threshold", &undo },
-         cInput { state, pid::compInput, "Input", &undo }, cKnee { state, pid::compKnee, "Knee", &undo },
-         cMakeup { state, pid::compMakeup, "Makeup", &undo }, cMix { state, pid::compMix, "Mix", &undo },
-         cLink { state, pid::compMsLink, "M/S Link", &undo }, cWidth { state, pid::compGrWidth, "GR Width", &undo },
-         cSideThr { state, pid::compSideThr, "Side Thr", &undo }, cHpf { state, pid::compScHpf, "SC HPF", &undo },
-         cLpf { state, pid::compScLpf, "SC LPF", &undo };
-    SegmentedChoice cStereo { state, pid::compStereo, { "Stereo", "Mid/Side" }, &undo };
-    ParamToggle cAutoRel { state, pid::compAutoRelease, "Auto Rel", &undo }, cAutoMakeup { state, pid::compAutoMakeup, "Auto Gain", &undo };
-    GrMeter grA { "GR M", 12.0f, colours::red }, grB { "GR S", 12.0f, colours::red };
+    Knob cThreshold { state, pid::compThreshold, "Threshold", &undo, true }, cMakeup { state, pid::compMakeup, "Makeup", &undo },
+         cMix { state, pid::compMix, "Mix", &undo }, cLink { state, pid::compLink, "Stereo Link", &undo },
+         cHpf { state, pid::compScHpf, "SC HPF", &undo }, cLpf { state, pid::compScLpf, "SC LPF", &undo };
+    SegmentedChoice cRatio { state, pid::compRatio, { "2", "4", "10" }, &undo },
+                    cAttack { state, pid::compAttack, { ".1", ".3", "1", "3", "10", "30" }, &undo },
+                    cRelease { state, pid::compRelease, { ".1", ".3", ".6", "1.2", "Auto" }, &undo };
+    juce::Label ratioLabel, attackLabel, releaseLabel;
+    ParamToggle cAutoGain { state, pid::compAutoGain, "Auto Gain", &undo }, cExtSc { state, pid::compExtSc, "Ext SC", &undo, colours::teal };
+    GrMeter grL { "GR L", 20.0f, colours::red }, grR { "GR R", 20.0f, colours::red };
 
     // maximizer
     ParamToggle limOn { state, pid::limOn, "On", &undo };
-    SegmentedChoice mode { state, pid::limMode, { "CLEAR", "TIGHT", "PUNCHY", "LOUD" }, &undo };
-    Knob mInput { state, pid::limInput, "Input Gain", &undo, true }, mCeiling { state, pid::limCeiling, "Output Ceiling", &undo, true },
-         mLoPunch { state, pid::loPunch, "LoPunch", &undo }, mDetail { state, pid::detail, "Detail", &undo },
-         mDrive { state, pid::drive, "Drive", &undo }, mTransients { state, pid::transients, "Transients", &undo },
-         mBalance { state, pid::balance, "Balance", &undo }, mAmount { state, pid::limAmount, "Limiter Amt", &undo },
-         mSat { state, pid::saturation, "Saturation", &undo }, mResponse { state, pid::trResponse, "Response", &undo },
-         mLoFreq { state, pid::loPunchFreq, "LoPunch Freq", &undo }, mHiFreq { state, pid::detailFreq, "Detail Freq", &undo };
+    Knob mThreshold { state, pid::limThreshold, "Threshold", &undo, true }, mCeiling { state, pid::limCeiling, "Ceiling", &undo },
+         mCharacter { state, pid::limCharacter, "Character", &undo, true };
+    juce::TextButton ceil10 { "-1.0" }, ceil03 { "-0.3" };
     ParamToggle truePeakBtn { state, pid::truePeak, "True Peak", &undo };
-    GrMeter grLim { "LIMIT", 12.0f, colours::red }, grClip { "CLIP", 4.0f, colours::amber },
-            actLow { "PUNCH", 9.0f, colours::teal }, actHigh { "DETAIL", 9.0f, colours::teal };
+    juce::Label charFast, charSmooth;
+    GrMeter grLim { "LIMIT", 12.0f, colours::red }, grProt { "TP", 3.0f, colours::amber };
 
-    // meters
+    // soft clip
+    ParamToggle clipOn { state, pid::clipOn, "On", &undo };
+    Knob sAmount { state, pid::clipAmount, "Soft Clip", &undo, true }, sShape { state, pid::clipShape, "Shape", &undo },
+         sHarm { state, pid::clipHarmonics, "Harmonics", &undo };
+    GrMeter grClip { "CLIP", 6.0f, colours::amber };
+
+    // meters + I/O
+    Knob inGain { state, pid::inputGain, "Input", &undo }, outGain { state, pid::outputGain, "Output", &undo };
     LevelMeter inMeter { "IN" }, outMeter { "OUT" };
     LoudnessReadout readout;
     LoudnessGraph graph;

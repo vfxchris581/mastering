@@ -39,7 +39,7 @@ static bool snapshot (bool standalone, bool advanced, const juce::File& out)
     auto proc = std::make_unique<AurumProcessor>();
     juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_Undefined);
     proc->prepareToPlay (48000.0, 512);
-    proc->getPresetManager().loadPreset ("Punchy Rock");
+    proc->getPresetManager().loadPreset ("Modern Pop Loud");
     proc->getUiState().setProperty ("advanced", advanced, nullptr);
     feed (*proc, 48000.0, 20.0);
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc->createEditor());
@@ -81,7 +81,7 @@ static bool exportRoundTrip (const juce::File& dir)
     {
         ExportSettings s; s.format = c.f; s.bitDepth = c.bits; s.sampleRate = c.rate;
         s.destination = dir.getChildFile (juce::String ("roundtrip_out_") + juce::String (c.bits) + c.ext);
-        mdsp::EngineParams p; p.limInputDb = 10; p.limCeilingDb = -1.0; p.limMode = mdsp::LimiterMode::punchy;
+        mdsp::EngineParams p; p.limThresholdDb = -11; p.limCeilingDb = -1.0; p.limCharacter = 4; p.clipAmountPct = 30;
         p.ditherBits = mdsp::DitherBits::bits16; p.noiseShape = mdsp::NoiseShape::ultra;
         p.constantGain = true; p.solo = mdsp::MonitorSolo::side; // must be ignored by export
         const auto err = OfflineRenderer::render (srcFile, s, p);
@@ -118,16 +118,18 @@ static bool stateRoundTrip()
 {
     AurumProcessor a;
     a.getPresetManager().loadPreset ("EDM Club");
-    if (auto* prm = a.getState().getParameter (pid::compRatio)) prm->setValueNotifyingHost (prm->convertTo0to1 (3.3f));
+    if (auto* prm = a.getState().getParameter (pid::compThreshold)) prm->setValueNotifyingHost (prm->convertTo0to1 (-23.5f));
     juce::MemoryBlock mb;
     a.getStateInformation (mb);
     AurumProcessor b;
     b.setStateInformation (mb.getData(), (int) mb.getSize());
     const auto pa = a.getEngineParams(), pb = b.getEngineParams();
-    const bool ok = std::abs (pa.compRatio - pb.compRatio) < 1e-3 && pa.limMode == pb.limMode && std::abs (pa.limInputDb - pb.limInputDb) < 1e-3
-                    && std::abs (pa.drivePct - pb.drivePct) < 1e-3 && b.getPresetManager().getCurrentPresetName() == "EDM Club";
-    std::printf ("[%s] plug-in state save/restore (ratio %.2f/%.2f, mode %d/%d, preset '%s')\n", ok ? "PASS" : "FAIL",
-                 pa.compRatio, pb.compRatio, (int) pa.limMode, (int) pb.limMode, b.getPresetManager().getCurrentPresetName().toRawUTF8());
+    const bool ok = std::abs (pa.compThresholdDb - pb.compThresholdDb) < 1e-3 && pa.compRatioIndex == pb.compRatioIndex
+                    && std::abs (pa.limCharacter - pb.limCharacter) < 1e-3 && std::abs (pa.limThresholdDb - pb.limThresholdDb) < 1e-3
+                    && std::abs (pa.clipAmountPct - pb.clipAmountPct) < 1e-3 && b.getPresetManager().getCurrentPresetName() == "EDM Club";
+    std::printf ("[%s] plug-in state save/restore (comp thr %.2f/%.2f, character %.2f/%.2f, clip %.1f/%.1f, preset '%s')\n", ok ? "PASS" : "FAIL",
+                 pa.compThresholdDb, pb.compThresholdDb, pa.limCharacter, pb.limCharacter, pa.clipAmountPct, pb.clipAmountPct,
+                 b.getPresetManager().getCurrentPresetName().toRawUTF8());
     // undo / redo
     a.getUndoManager().beginNewTransaction();
     auto* thr = a.getState().getParameter (pid::compThreshold);

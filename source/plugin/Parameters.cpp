@@ -45,48 +45,48 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> ps;
 
     ps.push_back (std::make_unique<APB> (id (pid::bypass), "Global Bypass", false));
+    ps.push_back (std::make_unique<APF> (id (pid::inputGain), "Input Gain", NR (-24.0f, 24.0f, 0.01f), 0.0f, dbAttr()));
+    ps.push_back (std::make_unique<APF> (id (pid::outputGain), "Output Gain", NR (-24.0f, 0.0f, 0.01f), 0.0f, dbAttr()));
 
-    // ---------------- compressor ----------------
+    // ---------------- bus compressor ----------------
     ps.push_back (std::make_unique<APB> (id (pid::compOn), "Compressor On", true));
-    ps.push_back (std::make_unique<APF> (id (pid::compInput), "Comp Input", NR (-12.0f, 12.0f, 0.01f), 0.0f, dbAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::compThreshold), "Comp Threshold", NR (-40.0f, 0.0f, 0.01f), -12.0f, dbAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::compRatio), "Comp Ratio", skewed (1.0f, 20.0f, 3.0f), 1.5f,
-        juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + ":1"; })));
-    ps.push_back (std::make_unique<APF> (id (pid::compAttack), "Comp Attack", skewed (0.1f, 100.0f, 10.0f), 30.0f, msAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::compRelease), "Comp Release", skewed (10.0f, 2000.0f, 250.0f), 300.0f, msAttr()));
-    ps.push_back (std::make_unique<APB> (id (pid::compAutoRelease), "Comp Auto Release", true));
-    ps.push_back (std::make_unique<APF> (id (pid::compKnee), "Comp Knee", NR (0.0f, 12.0f, 0.01f), 6.0f, dbAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::compMakeup), "Comp Makeup", NR (-12.0f, 12.0f, 0.01f), 0.0f, dbAttr()));
-    ps.push_back (std::make_unique<APB> (id (pid::compAutoMakeup), "Comp Auto Makeup", false));
+    ps.push_back (std::make_unique<APF> (id (pid::compThreshold), "Comp Threshold", NR (-40.0f, 0.0f, 0.01f), -10.0f, dbAttr()));
+    ps.push_back (std::make_unique<APC> (id (pid::compRatio), "Comp Ratio", juce::StringArray { "2:1", "4:1", "10:1" }, 0));
+    ps.push_back (std::make_unique<APC> (id (pid::compAttack), "Comp Attack",
+                                         juce::StringArray { "0.1 ms", "0.3 ms", "1 ms", "3 ms", "10 ms", "30 ms" }, 4));
+    ps.push_back (std::make_unique<APC> (id (pid::compRelease), "Comp Release",
+                                         juce::StringArray { "0.1 s", "0.3 s", "0.6 s", "1.2 s", "Auto" }, 4));
+    ps.push_back (std::make_unique<APF> (id (pid::compMakeup), "Comp Makeup", NR (0.0f, 20.0f, 0.01f), 0.0f, dbAttr()));
+    ps.push_back (std::make_unique<APB> (id (pid::compAutoGain), "Comp Auto Gain", false));
     ps.push_back (std::make_unique<APF> (id (pid::compMix), "Comp Mix", NR (0.0f, 100.0f, 0.1f), 100.0f, pctAttr()));
-    ps.push_back (std::make_unique<APC> (id (pid::compStereo), "Comp Stereo Mode", juce::StringArray { "Stereo", "Mid/Side" }, 0));
-    ps.push_back (std::make_unique<APF> (id (pid::compMsLink), "Comp M/S Link", NR (0.0f, 100.0f, 0.1f), 100.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::compGrWidth), "Comp GR Width", NR (0.0f, 200.0f, 0.1f), 100.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::compSideThr), "Comp Side Threshold", NR (-12.0f, 12.0f, 0.01f), 0.0f, dbAttr()));
+    ps.push_back (std::make_unique<APF> (id (pid::compLink), "Comp Stereo Link", NR (0.0f, 100.0f, 0.1f), 100.0f, pctAttr()));
     ps.push_back (std::make_unique<APF> (id (pid::compScHpf), "Comp SC High-Pass", skewed (20.0f, 500.0f, 100.0f), 20.0f, hzAttr (20.5f)));
     ps.push_back (std::make_unique<APF> (id (pid::compScLpf), "Comp SC Low-Pass", skewed (1000.0f, 20000.0f, 6000.0f), 20000.0f, hzAttr (-1.0f, 19999.0f)));
+    ps.push_back (std::make_unique<APB> (id (pid::compExtSc), "Comp External Sidechain", false));
 
     // ---------------- maximizer ----------------
     ps.push_back (std::make_unique<APB> (id (pid::limOn), "Maximizer On", true));
-    ps.push_back (std::make_unique<APC> (id (pid::limMode), "Maximizer Mode", juce::StringArray { "Clear", "Tight", "Punchy", "Loud" }, 0));
-    ps.push_back (std::make_unique<APF> (id (pid::limInput), "Max Input Gain", NR (0.0f, 24.0f, 0.01f), 0.0f, dbAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::limCeiling), "Output Ceiling", NR (-12.0f, 0.0f, 0.01f), -1.0f, dbAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::loPunch), "LoPunch", NR (0.0f, 100.0f, 0.1f), 0.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::detail), "Detail", NR (0.0f, 100.0f, 0.1f), 0.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::drive), "Drive", NR (0.0f, 100.0f, 0.1f), 0.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::transients), "Transients", NR (-100.0f, 100.0f, 0.1f), 0.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::balance), "Balance", NR (-100.0f, 100.0f, 0.1f), 0.0f,
+    ps.push_back (std::make_unique<APF> (id (pid::limThreshold), "Max Threshold", NR (-30.0f, 0.0f, 0.01f), -1.0f, dbAttr()));
+    ps.push_back (std::make_unique<APF> (id (pid::limCeiling), "Output Ceiling", NR (-12.0f, 0.0f, 0.01f), -1.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("dBTP")
+            .withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + " dB"; })));
+    ps.push_back (std::make_unique<APF> (id (pid::limCharacter), "Character", NR (0.0f, 10.0f, 0.01f), 5.0f,
         juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
         {
-            const int i = juce::roundToInt (v);
-            return i == 0 ? juce::String ("Centre") : (i < 0 ? "Low " + juce::String (-i) : "High " + juce::String (i));
+            const juce::String n = v < 2.5f ? "Fast" : (v < 7.5f ? "Punchy" : "Smooth");
+            return juce::String (v, 1) + " " + n;
         })));
-    ps.push_back (std::make_unique<APF> (id (pid::limAmount), "Limiter Amount", NR (0.0f, 100.0f, 0.1f), 100.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::saturation), "Saturation", NR (0.0f, 100.0f, 0.1f), 0.0f, pctAttr()));
     ps.push_back (std::make_unique<APB> (id (pid::truePeak), "True Peak", true));
-    ps.push_back (std::make_unique<APF> (id (pid::trResponse), "Transient Response", NR (0.0f, 100.0f, 0.1f), 50.0f, pctAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::loPunchFreq), "LoPunch Frequency", skewed (40.0f, 300.0f, 120.0f), 120.0f, hzAttr()));
-    ps.push_back (std::make_unique<APF> (id (pid::detailFreq), "Detail Frequency", skewed (1500.0f, 12000.0f, 4000.0f), 4000.0f, hzAttr()));
+
+    // ---------------- soft clip ----------------
+    ps.push_back (std::make_unique<APB> (id (pid::clipOn), "Soft Clip On", true));
+    ps.push_back (std::make_unique<APF> (id (pid::clipAmount), "Soft Clip", NR (0.0f, 100.0f, 0.1f), 0.0f, pctAttr()));
+    ps.push_back (std::make_unique<APF> (id (pid::clipShape), "Clip Shape", NR (0.0f, 100.0f, 0.1f), 30.0f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
+        { return juce::String (juce::roundToInt (v)) + (v < 34.0f ? " % soft" : (v < 67.0f ? " % medium" : " % firm")); })));
+    ps.push_back (std::make_unique<APF> (id (pid::clipHarmonics), "Clip Harmonics", NR (0.0f, 100.0f, 0.1f), 0.0f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
+        { return v < 0.5f ? juce::String ("Odd") : juce::String (juce::roundToInt (v)) + " % even"; })));
 
     // ---------------- dither ----------------
     ps.push_back (std::make_unique<APC> (id (pid::ditherBits), "Dither", juce::StringArray { "Off", "16-bit", "24-bit" }, 0));
@@ -105,21 +105,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 struct ParameterBridge::Ptrs
 {
     std::atomic<float>* v[64] {};
-    enum Idx { bypass, compOn, compInput, compThr, compRatio, compAtt, compRel, compAutoRel, compKnee, compMakeup,
-               compAutoMakeup, compMix, compStereo, compMsLink, compGrWidth, compSideThr, compScHpf, compScLpf,
-               limOn, limMode, limInput, limCeil, loPunch, detail, drive, transients, balance, limAmount, saturation,
-               truePeak, trResp, loPunchFreq, detailFreq, ditherBits, noiseShape, solo, difference, constGain, count };
+    enum Idx { bypass, inGain, outGain, compOn, compThr, compRatio, compAtt, compRel, compMakeup, compAutoGain, compMix,
+               compLink, compScHpf, compScLpf, compExtSc, limOn, limThr, limCeil, limChar, truePeak, clipOn, clipAmount,
+               clipShape, clipHarm, ditherBits, noiseShape, solo, difference, constGain, count };
 };
 
 ParameterBridge::ParameterBridge (juce::AudioProcessorValueTreeState& apvts) : p (std::make_unique<Ptrs>())
 {
-    const char* ids[] = { pid::bypass, pid::compOn, pid::compInput, pid::compThreshold, pid::compRatio, pid::compAttack,
-                          pid::compRelease, pid::compAutoRelease, pid::compKnee, pid::compMakeup, pid::compAutoMakeup,
-                          pid::compMix, pid::compStereo, pid::compMsLink, pid::compGrWidth, pid::compSideThr, pid::compScHpf,
-                          pid::compScLpf, pid::limOn, pid::limMode, pid::limInput, pid::limCeiling, pid::loPunch, pid::detail,
-                          pid::drive, pid::transients, pid::balance, pid::limAmount, pid::saturation, pid::truePeak,
-                          pid::trResponse, pid::loPunchFreq, pid::detailFreq, pid::ditherBits, pid::noiseShape, pid::solo,
-                          pid::difference, pid::constantGain };
+    const char* ids[] = { pid::bypass, pid::inputGain, pid::outputGain, pid::compOn, pid::compThreshold, pid::compRatio,
+                          pid::compAttack, pid::compRelease, pid::compMakeup, pid::compAutoGain, pid::compMix, pid::compLink,
+                          pid::compScHpf, pid::compScLpf, pid::compExtSc, pid::limOn, pid::limThreshold, pid::limCeiling,
+                          pid::limCharacter, pid::truePeak, pid::clipOn, pid::clipAmount, pid::clipShape, pid::clipHarmonics,
+                          pid::ditherBits, pid::noiseShape, pid::solo, pid::difference, pid::constantGain };
     static_assert (sizeof (ids) / sizeof (ids[0]) == Ptrs::count, "parameter table mismatch");
     for (int i = 0; i < Ptrs::count; ++i)
     {
@@ -138,38 +135,29 @@ mdsp::EngineParams ParameterBridge::read() const noexcept
     using P = Ptrs;
     mdsp::EngineParams e;
     e.globalBypass = b (P::bypass);
+    e.inputGainDb = f (P::inGain);
+    e.outputGainDb = f (P::outGain);
     e.compEnabled = b (P::compOn);
-    e.compInputDb = f (P::compInput);
     e.compThresholdDb = f (P::compThr);
-    e.compRatio = f (P::compRatio);
-    e.compAttackMs = f (P::compAtt);
-    e.compReleaseMs = f (P::compRel);
-    e.compAutoRelease = b (P::compAutoRel);
-    e.compKneeDb = f (P::compKnee);
+    e.compRatioIndex = juce::jlimit (0, 2, c (P::compRatio));
+    e.compAttackIndex = juce::jlimit (0, 5, c (P::compAtt));
+    e.compReleaseIndex = juce::jlimit (0, 4, c (P::compRel));
     e.compMakeupDb = f (P::compMakeup);
-    e.compAutoMakeup = b (P::compAutoMakeup);
+    e.compAutoGain = b (P::compAutoGain);
     e.compMixPct = f (P::compMix);
-    e.compStereoMode = (mdsp::CompStereoMode) juce::jlimit (0, 1, c (P::compStereo));
-    e.compMsLinkPct = f (P::compMsLink);
-    e.compGrWidthPct = f (P::compGrWidth);
-    e.compSideThresholdOffsetDb = f (P::compSideThr);
+    e.compLinkPct = f (P::compLink);
     e.compScHpfHz = f (P::compScHpf);
     e.compScLpfHz = f (P::compScLpf);
+    e.compExternalSc = b (P::compExtSc);
     e.limEnabled = b (P::limOn);
-    e.limMode = (mdsp::LimiterMode) juce::jlimit (0, 3, c (P::limMode));
-    e.limInputDb = f (P::limInput);
+    e.limThresholdDb = f (P::limThr);
     e.limCeilingDb = f (P::limCeil);
-    e.loPunchPct = f (P::loPunch);
-    e.detailPct = f (P::detail);
-    e.drivePct = f (P::drive);
-    e.transientsPct = f (P::transients);
-    e.balancePct = f (P::balance);
-    e.limiterAmountPct = f (P::limAmount);
-    e.saturationPct = f (P::saturation);
+    e.limCharacter = f (P::limChar);
     e.truePeak = b (P::truePeak);
-    e.transientResponsePct = f (P::trResp);
-    e.loPunchFreqHz = f (P::loPunchFreq);
-    e.detailFreqHz = f (P::detailFreq);
+    e.clipEnabled = b (P::clipOn);
+    e.clipAmountPct = f (P::clipAmount);
+    e.clipShapePct = f (P::clipShape);
+    e.clipHarmonicsPct = f (P::clipHarm);
     e.ditherBits = (mdsp::DitherBits) juce::jlimit (0, 2, c (P::ditherBits));
     e.noiseShape = (mdsp::NoiseShape) juce::jlimit (0, 3, c (P::noiseShape));
     e.solo = (mdsp::MonitorSolo) juce::jlimit (0, 4, c (P::solo));

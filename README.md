@@ -3,81 +3,77 @@
 A professional mastering processor for **macOS (Apple Silicon + Intel)** and **Windows 10/11**, available as a
 **standalone application** and a **VST3 plug-in**. Both run the *same* 64-bit DSP engine.
 
-AURUM Master provides the workflow of a modern two-stage mastering processor — a transparent mastering
-compressor feeding an intelligent loudness maximizer with four behaviours, frequency-dependent transient
-control, true-peak limiting, standards-compliant loudness metering and mastering-grade dither.
-All code, branding and artwork are original. AURUM Master is an independent product and is not affiliated
-with, endorsed by, or a copy of any commercial product; no claim is made that it sounds identical to one.
+AURUM Master is a two-module mastering chain: a console-style **stereo bus compressor** for glue and
+punch, feeding a **loudness maximizer** with a continuous Character control, a separate oversampled
+**soft-clip** stage and **true-peak output protection**. All code, branding and artwork are original
+implementations written from scratch. AURUM Master is not affiliated with SSL, iZotope or any other manufacturer,
+contains none of their code, algorithms or presets, and makes no claim to sound identical to their products.
 
 ![Advanced view](docs/images/plugin_advanced.png)
 
+## Signal flow
+
+```
+INPUT → INPUT GAIN → BUS COMPRESSOR → MAXIMIZER (threshold → look-ahead limiter)
+      → SOFT CLIP (oversampled) → TRUE-PEAK OUTPUT PROTECTION → OUTPUT GAIN → DITHER → OUTPUT
+```
+
+Compressor, maximizer and soft clip each have their own bypass (click-free, latency-compensated).
+
 ## Features
 
-**Module A — Mastering compressor**
-- Threshold, Ratio (1–20:1), Attack (0.1–100 ms), Release (10–2000 ms), Knee, Input, Makeup, Mix (parallel)
-- Program-dependent auto release and slow auto gain ("intelligent level control")
-- Stereo-linked or **Mid/Side** operation with independent Mid and Side detection, **M/S Link**, Side threshold offset
-- **Gain-Reduction Width**: side GR relative to mid GR (keep width under compression, or narrow)
-- Sidechain high-pass and low-pass filters
-- Zero latency, log-domain smooth detector, exactly unity gain when not compressing
+**Bus compressor** (console bus-compressor workflow)
+- Threshold, Ratio **2:1 / 4:1 / 10:1**, Attack **0.1 / 0.3 / 1 / 3 / 10 / 30 ms**,
+  Release **0.1 / 0.3 / 0.6 / 1.2 s / Auto**, Makeup, Mix (dry/wet), Stereo Link, bypass
+- Analog-style RC detector on the rectified signal: dB-linear gain recovery (the smooth bus "glue"), fast
+  attacks that grab and add character when pushed, ratio-dependent soft knee
+- Program-dependent Auto release (fast after transients, slow on sustained compression)
+- Side-chain high-pass and low-pass filters, **external side-chain input in the VST3**, stereo-linked detection,
+  automatic gain compensation, accurate per-channel gain-reduction metering; zero latency
 
-**Module B — Intelligent loudness maximizer**
-- Input Gain, Output Ceiling, LoPunch, Detail, Drive, Transients, Balance, Limiter Amount, Saturation, True Peak
-- Four modes with genuinely different DSP (see [docs/DSP.md](docs/DSP.md)):
+**Maximizer**
+- Threshold (peaks at the threshold are raised to the ceiling), Ceiling (e.g. −1.0 / −0.3 dBTP one-click),
+  Character, True Peak, Input Gain, Output Gain, bypass
+- **Character 0–10** continuously reshapes the limiter: attack window, knee, transient and sustained release,
+  release memory and low-frequency release floor — 0 fast & aggressive, 5 balanced & punchy, 10 smooth & transparent
+- 5 ms look-ahead with *guaranteed* peak control, program-dependent and frequency-aware release,
+  ≥ 8x-resolution true-peak detection, stereo-linked (image cannot shift)
 
-  | Mode | What changes |
-  |---|---|
-  | **CLEAR**  | longest S-curve attack, soft knee, slow program-dependent release with a strong low-frequency release floor, no clipping |
-  | **TIGHT**  | shorter attack/release, LF tightener (dynamic low shelf on bass bloom), small clip allowance, light even-order saturation |
-  | **PUNCHY** | *transient-selective* clip allowance: drum attacks go to an oversampled soft clipper, so the limiter does not duck what follows |
-  | **LOUD**   | shortest attack, fast release, permanent + transient clip allowance, stronger level-referenced saturation |
+**Soft clip** — Amount (up to 6 dB of density at the same ceiling), Shape (smooth → firm knee), Harmonics
+(odd → added even order), bypass; 8x/4x/2x linear-phase oversampling; stereo-linked.
 
-- Look-ahead (5 ms) limiter with *guaranteed* peak control (sliding-minimum + cascaded moving-average gain smoothing)
-- Program-dependent and frequency-aware release (no release faster than the low-frequency content can tolerate)
-- 8x (44.1/48 kHz), 4x (88.2/96 kHz) or 2x (176.4/192 kHz) linear-phase oversampling of all nonlinear stages
-- True-peak detection at ≥ 8x equivalent resolution with parabolic refinement, plus a true-peak safety stage
-- Stereo-linked saturation and clipping: pan positions and stereo image are preserved exactly
+**Metering** — input/output peak, true peak, RMS, VU, correlation, compressor/limiter/protection/clip activity,
+integrated / short-term / momentary LUFS (ITU-R BS.1770-4, EBU R128), LRA, histogram, 60-second loudness graph,
+selectable delivery targets with tolerance.
 
-**Transient engine** — LoPunch (low-band transient enhancement), Detail (high-band transient enhancement),
-Transients (attack emphasis or softening), Balance (low/high tilt), Response, LoPunch/Detail frequencies.
-1 ms detection look-ahead; zero settings are a bit-exact null.
+**Monitoring** — latency-compensated global bypass (A/B), difference, Mid/Side/Left/Right solo, constant-gain
+(loudness-matched) monitoring. **Dither** — 16/24-bit TPDF with None/Flat/Normal/Ultra noise shaping, last in chain,
+with automatic headroom so the dithered output still respects the ceiling.
 
-**Metering** — Integrated / Short-term / Momentary LUFS (ITU-R BS.1770-4, EBU R128 gating), Loudness Range
-(EBU Tech 3342), sample-peak, true-peak, RMS and VU meters, stereo correlation, compressor/limiter/clipper/transient
-activity meters, loudness histogram, 60-second loudness graph, selectable delivery targets with adjustable tolerance.
-
-**Monitoring** — global bypass (latency-compensated A/B), compressor bypass, maximizer bypass, difference
-(processed − original), Mid / Side / Left / Right solo, constant-gain (loudness-matched) monitoring.
-
-**Dither** — Off / 16-bit / 24-bit TPDF with None, Flat, Normal (3rd-order psychoacoustic) or Ultra (9th-order
-psychoacoustic) noise shaping; applied as the very last stage, output exactly on the target integer grid.
-
-**Standalone application** — WAV/AIFF/FLAC import, playback with loop and seek, audio device / interface /
-sample-rate selection, real-time processing, A/B against the original with loudness matching, offline export
-(WAV/AIFF/FLAC, 16/24-bit or 32-bit float, 44.1–192 kHz with high-quality sample-rate conversion), presets,
-undo/redo, save/recall of mastering sessions.
-
-**VST3 plug-in** — stereo in/out, every control automatable, presets, full state/session recall, reported latency.
+**Standalone application** — WAV/AIFF/FLAC import and playback, audio device / interface / sample-rate selection,
+A/B with loudness matching, offline export (WAV/AIFF/FLAC, 16/24/32-float, 44.1–192 kHz with high-quality SRC),
+presets, undo/redo, sessions. **VST3** — stereo in/out plus optional side-chain bus, full automation, state recall,
+reported latency. Both use the same engine.
 
 ## Quality evidence
 
-The DSP core is framework-free C++17 and is verified by an automated objective test-suite
-(`tests/DspTests.cpp`, ~235 checks, run on every CI build). Highlights from the current run
-(full numbers in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)):
+The DSP core is framework-free C++17 and verified by an automated objective test-suite (`tests/DspTests.cpp`,
+~200 checks on every CI build). Highlights (full numbers in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)):
 
-- EBU Tech 3341/3342 loudness test signals at 44.1/48/96/192 kHz: all within ±0.1 LU (LRA within ±1 LU)
-- True-peak detector error ≤ 0.001 dB on the EBU-style inter-sample test tones
-- Limiter output against an independent 16x reference reconstruction, every mode, +6/+12/+18 dB drive:
-  sample peaks never above the ceiling; true peaks within +0.05 dB for programme band-limited to 20 kHz
-  (worst case for synthetic full-band white noise up to 22 kHz is reported separately)
-- Neutral settings, module bypass and global bypass null to the latency-compensated input (|diff| < 1e-12)
-- CLEAR mode THD+N on a steady sine at 4 dB gain reduction: < -55 dB at 40 Hz, ~ -167 dB at 100 Hz and 1 kHz
-- Aliasing of the saturation + clipper chain at full drive: ≤ -86 dB relative to the fundamental
-- 16/24-bit dither: correct TPDF noise power, output on the integer grid, no noise modulation
-- Parameter automation and mode switching every 20 ms: no clicks
+- Loudness meter: EBU Tech 3341/3342 test signals within ±0.1 LU (LRA ±1 LU) at 44.1–192 kHz
+- Maximizer, every Character with and without soft clip, against an independent 16x reference: sample peaks never
+  above the ceiling, true peaks within +0.05 dB for programme band-limited to 20 kHz
+- Character measurably and monotonically changes loudness and distortion (e.g. 40 Hz THD+N from about −38 dB at 0
+  to about −60 dB at 10); automating it causes no clicks
+- Bus compressor: static curve per ratio, ordered attack/release steps, dB-linear release, program-dependent Auto
+  release, stereo link, side-chain filters, external key, exact unity below the knee; clean at glue settings
+  (1 kHz THD+N ≈ −87 dB), deliberately characterful at aggressive settings
+- Soft clip: +2 to +4.6 LUFS of density at the same true-peak ceiling, aliasing ≤ −84 dB at full settings
+- Bypasses and neutral settings null to the latency-compensated input; pan position preserved to 0.0001 dB
 
-These are objective measurements; they do not replace listening. See [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)
-for what is and is not covered.
+Objective tests can't replace listening. Formal loudness-matched listening tests have not been run yet (see
+[docs/MEASUREMENTS.md](docs/MEASUREMENTS.md#listening-tests) for the suggested procedure using the built-in
+Match Loudness / Constant Gain monitoring).
 
 ## Building
 
@@ -113,4 +109,4 @@ Windows — run `AURUM-Master-x.y.z-Windows-x64-Setup.exe`.
 This project uses the JUCE framework, which is dual-licensed (AGPLv3 or a commercial JUCE licence).
 Distributing binaries requires either releasing this project under AGPLv3-compatible terms or holding an
 appropriate JUCE licence. VST is a registered trademark of Steinberg Media Technologies GmbH.
-FG-X is a trademark of its respective owner and is referred to only to describe the requested feature scope.
+SSL is a trademark of Solid State Logic; Ozone is a trademark of iZotope; FG-X is a trademark of Slate Digital. They are mentioned only to describe the intended workflow; no affiliation is implied.

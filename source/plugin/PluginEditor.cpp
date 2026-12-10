@@ -14,7 +14,6 @@ namespace
 
     float toDb (float lin) { return lin > 1.0e-10f ? 20.0f * std::log10 (lin) : -200.0f; }
 
-    /** Lays out components in a grid of equal cells (nullptr = empty cell). */
     void grid (juce::Rectangle<int> area, int cols, int rows, std::initializer_list<juce::Component*> comps)
     {
         const int cw = area.getWidth() / cols, rh = area.getHeight() / rows;
@@ -27,12 +26,30 @@ namespace
     }
 }
 
+void AurumEditor::caption (juce::Label& l, const juce::String& text)
+{
+    l.setText (text, juce::dontSendNotification);
+    l.setFont (AurumLookAndFeel::font (11.0f, true));
+    l.setColour (juce::Label::textColourId, colours::textDim);
+    l.setJustificationType (juce::Justification::centredLeft);
+}
+
+void AurumEditor::setParam (const char* id, float value)
+{
+    if (auto* p = state.getParameter (id))
+    {
+        undo.beginNewTransaction();
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (value));
+        p->endChangeGesture();
+    }
+}
+
 AurumEditor::AurumEditor (AurumProcessor& p)
     : AudioProcessorEditor (p), proc (p), state (p.getState()), undo (p.getUndoManager())
 {
     setLookAndFeel (&laf);
     addAndMakeVisible (canvas);
-
     if (proc.isStandalone())
     {
         standalone = std::make_unique<StandalonePanel> (proc);
@@ -56,40 +73,51 @@ AurumEditor::AurumEditor (AurumProcessor& p)
     proc.getPresetManager().onPresetChanged = [this] { refreshPresetList(); };
     undoBtn.onClick = [this] { undo.undo(); };
     redoBtn.onClick = [this] { undo.redo(); };
-    easyBtn.setClickingTogglesState (false);
-    advBtn.setClickingTogglesState (false);
     easyBtn.onClick = [this] { setAdvanced (false); };
     advBtn.onClick = [this] { setAdvanced (true); };
-    bypassBtn.setTooltip ("Global bypass (latency compensated)");
+    bypassBtn.setTooltip ("Global bypass (latency compensated A/B against the original)");
     refreshPresetList();
 
-    // ---- compressor ----
-    for (auto* c : std::initializer_list<juce::Component*> { &compOn, &cRatio, &cAttack, &cRelease, &cThreshold, &cInput, &cKnee, &cMakeup,
-                                                             &cMix, &cLink, &cWidth, &cSideThr, &cHpf, &cLpf, &cStereo, &cAutoRel,
-                                                             &cAutoMakeup, &grA, &grB })
+    // ---- bus compressor ----
+    for (auto* c : std::initializer_list<juce::Component*> { &compOn, &cThreshold, &cMakeup, &cMix, &cLink, &cHpf, &cLpf, &cRatio, &cAttack,
+                                                             &cRelease, &ratioLabel, &attackLabel, &releaseLabel, &cAutoGain, &cExtSc, &grL, &grR })
         canvas.addAndMakeVisible (c);
-    cAutoRel.setTooltip ("Program-dependent release: fast recovery after transient gain reduction, slow on sustained material");
-    cAutoMakeup.setTooltip ("Slow automatic gain compensation of the average gain reduction");
-    cLink.getSlider().setTooltip ("Mid/Side link: 0 % = independent Mid and Side detection, 100 % = both follow the larger reduction");
-    grB.setTooltip ("Side gain reduction (in Stereo mode: the side GR implied by GR Width)");
-    cWidth.getSlider().setTooltip ("Gain-reduction width: side GR relative to mid GR. <100 % preserves stereo width under compression");
+    caption (ratioLabel, "RATIO");
+    caption (attackLabel, "ATTACK (ms)");
+    caption (releaseLabel, "RELEASE (s)");
+    cRatio.setTooltips ({ "2:1 - gentle glue", "4:1 - firmer control", "10:1 - near limiting" });
+    cRelease.setTooltips ({ "0.1 s", "0.3 s", "0.6 s", "1.2 s", "Auto: program dependent - fast after transients, slow on sustained compression" });
+    cAutoGain.setTooltip ("Automatic gain compensation for the threshold/ratio setting");
+    cExtSc.setTooltip ("Key the compressor from the plug-in's external side-chain input (enable the side-chain bus in your DAW)");
+    cLink.getSlider().setTooltip ("Stereo link: 100 % = both channels receive identical gain reduction (image cannot shift)");
 
     // ---- maximizer ----
-    for (auto* c : std::initializer_list<juce::Component*> { &limOn, &mode, &mInput, &mCeiling, &mLoPunch, &mDetail, &mDrive, &mTransients,
-                                                             &mBalance, &mAmount, &mSat, &mResponse, &mLoFreq, &mHiFreq, &truePeakBtn,
-                                                             &grLim, &grClip, &actLow, &actHigh })
+    for (auto* c : std::initializer_list<juce::Component*> { &limOn, &mThreshold, &mCeiling, &mCharacter, &ceil10, &ceil03, &truePeakBtn,
+                                                             &charFast, &charSmooth, &grLim, &grProt })
         canvas.addAndMakeVisible (c);
-    mode.setTooltips ({ "CLEAR: maximum transparency and dynamic preservation",
-                        "TIGHT: controlled loudness, tighter low end",
-                        "PUNCHY: transient-selective clipping keeps drum attacks and avoids ducking",
-                        "LOUD: aggressive maximisation with controlled saturation" });
-    mAmount.getSlider().setTooltip ("100 % = all peak control by the look-ahead limiter. Lower values hand more peak control to the oversampled soft clipper");
-    truePeakBtn.setTooltip ("Inter-sample (true) peak limiting to the output ceiling");
+    ceil10.onClick = [this] { setParam (pid::limCeiling, -1.0f); };
+    ceil03.onClick = [this] { setParam (pid::limCeiling, -0.3f); };
+    ceil10.setTooltip ("Streaming target: -1.0 dBTP");
+    ceil03.setTooltip ("CD / loud target: -0.3 dBTP");
+    caption (charFast, "FAST");
+    caption (charSmooth, "SMOOTH");
+    charSmooth.setJustificationType (juce::Justification::centredRight);
+    mThreshold.getSlider().setTooltip ("Peaks at the threshold are raised to the ceiling: lower = louder");
+    mCharacter.getSlider().setTooltip ("0 fast & aggressive  -  5 balanced & punchy  -  10 smooth & transparent");
+    truePeakBtn.setTooltip ("Inter-sample (true) peak limiting to the ceiling");
+    grProt.setTooltip ("True-peak output protection activity");
+
+    // ---- soft clip ----
+    for (auto* c : std::initializer_list<juce::Component*> { &clipOn, &sAmount, &sShape, &sHarm, &grClip })
+        canvas.addAndMakeVisible (c);
+    sShape.getSlider().setTooltip ("Clipping curve: smooth round knee to firm knee");
+    sHarm.getSlider().setTooltip ("0 % symmetric (odd harmonics) - higher values add even-order harmonics");
 
     // ---- meters ----
-    for (auto* c : std::initializer_list<juce::Component*> { &inMeter, &outMeter, &readout, &graph, &histogram, &correlation, &vu,
-                                                             &targetBox, &toleranceBox, &resetMetersBtn })
+    for (auto* c : std::initializer_list<juce::Component*> { &inGain, &outGain, &inMeter, &outMeter, &readout, &graph, &histogram,
+                                                             &correlation, &vu, &targetBox, &toleranceBox, &resetMetersBtn })
         canvas.addAndMakeVisible (c);
+    outGain.getSlider().setTooltip ("Output gain after true-peak protection (attenuation only)");
     graph.setSource (&proc.getEngine().outputLoudness());
     histogram.setSource (&proc.getEngine().outputLoudness());
     int id = 1;
@@ -116,13 +144,12 @@ AurumEditor::AurumEditor (AurumProcessor& p)
     // ---- monitoring / dither ----
     for (auto* c : std::initializer_list<juce::Component*> { &diffBtn, &cgBtn, &solo, &ditherBits, &noiseShape, &infoLabel, &warnLabel })
         canvas.addAndMakeVisible (c);
-    diffBtn.setTooltip ("Listen to the difference between processed and original (what the processing adds/removes)");
-    cgBtn.setTooltip ("Constant-gain monitoring: compensates the loudness increase so comparisons are fair. Monitoring only - turn off before bouncing in a DAW");
+    diffBtn.setTooltip ("Listen to the difference between processed and original");
+    cgBtn.setTooltip ("Constant-gain monitoring: compensates the loudness increase for fair comparisons. Turn off before bouncing");
     infoLabel.setFont (AurumLookAndFeel::font (11.0f));
     infoLabel.setColour (juce::Label::textColourId, colours::textDim);
     warnLabel.setFont (AurumLookAndFeel::font (11.5f, true));
     warnLabel.setColour (juce::Label::textColourId, colours::amber);
-    warnLabel.setJustificationType (juce::Justification::centredRight);
 
     advanced = (bool) ui.getProperty ("advanced", false);
     setResizable (true, true);
@@ -229,11 +256,10 @@ void AurumEditor::deletePresetDialog()
 void AurumEditor::layoutCanvas()
 {
     const int W = kDesignW;
-    int y = 0;
     headerArea = { 0, 0, W, 56 };
     {
         auto r = headerArea.reduced (12, 12);
-        r.removeFromLeft (230); // logo
+        r.removeFromLeft (230);
         prevBtn.setBounds (r.removeFromLeft (30)); r.removeFromLeft (4);
         presetBox.setBounds (r.removeFromLeft (250)); r.removeFromLeft (4);
         nextBtn.setBounds (r.removeFromLeft (30)); r.removeFromLeft (8);
@@ -245,136 +271,116 @@ void AurumEditor::layoutCanvas()
         redoBtn.setBounds (r.removeFromRight (58)); r.removeFromRight (4);
         undoBtn.setBounds (r.removeFromRight (58));
     }
-    y = 56;
-    if (standalone != nullptr)
-    {
-        standalone->setBounds (12, y + 4, W - 24, kStandaloneH - 8);
-        y += kStandaloneH;
-    }
+    int y = 56;
+    if (standalone != nullptr) { standalone->setBounds (12, y + 4, W - 24, kStandaloneH - 8); y += kStandaloneH; }
     const int H = canvasHeight();
     bottomArea = { 12, H - 70, W - 24, 60 };
     auto body = juce::Rectangle<int> (12, y + 6, W - 24, bottomArea.getY() - y - 14);
 
     const bool adv = advanced;
-    // components only present in the advanced view
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &cThreshold, &cInput, &cKnee, &cMakeup, &cMix, &cLink, &cWidth,
-                                                                        &cSideThr, &cHpf, &cLpf, &cStereo, &cAutoRel, &cAutoMakeup, &grB,
-                                                                        &mDrive, &mTransients, &mBalance, &mAmount, &mSat, &mResponse,
-                                                                        &mLoFreq, &mHiFreq, &truePeakBtn, &grClip, &actLow, &actHigh,
-                                                                        &graph, &histogram, &correlation, &vu, &ditherBits, &noiseShape,
-                                                                        &toleranceBox })
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &cLink, &cHpf, &cLpf, &cAutoGain, &cExtSc, &truePeakBtn, &grProt,
+                                                                        &sShape, &sHarm, &graph, &histogram, &correlation, &vu,
+                                                                        &ditherBits, &noiseShape, &toleranceBox })
         c->setVisible (adv);
 
     const int gap = 10;
-    const int compW = adv ? 384 : 330, meterW = adv ? 360 : 392;
-    compArea = body.removeFromLeft (compW);
-    body.removeFromLeft (gap);
-    meterArea = body.removeFromRight (meterW);
-    body.removeFromRight (gap);
-    maxArea = body;
+    compArea = body.removeFromLeft (adv ? 380 : 360); body.removeFromLeft (gap);
+    maxArea = body.removeFromLeft (adv ? 300 : 330);  body.removeFromLeft (gap);
+    clipArea = body.removeFromLeft (adv ? 170 : 150); body.removeFromLeft (gap);
+    meterArea = body;
 
-    // ---------------- compressor ----------------
+    // ---------------- bus compressor ----------------
     {
-        auto r = compArea.reduced (10, 0).withTrimmedTop (30).withTrimmedBottom (10);
-        auto titleRow = juce::Rectangle<int> (compArea.getRight() - 64, compArea.getY() + 4, 54, 20);
-        compOn.setBounds (titleRow);
-        if (! adv)
+        compOn.setBounds (compArea.getRight() - 64, compArea.getY() + 4, 54, 20);
+        auto r = compArea.reduced (12, 0).withTrimmedTop (32).withTrimmedBottom (10);
+        auto meters = r.removeFromRight (58);
+        grL.setBounds (meters.removeFromLeft (29).withTrimmedBottom (adv ? 150 : 40));
+        grR.setBounds (meters.withTrimmedBottom (adv ? 150 : 40));
+        r.removeFromRight (6);
+        auto knobs = r.removeFromTop (adv ? 140 : 190);
+        cThreshold.setBounds (knobs.removeFromLeft (knobs.getWidth() * 4 / 9).reduced (2));
+        cMakeup.setBounds (knobs.removeFromLeft (knobs.getWidth() / 2).withTrimmedTop (knobs.getHeight() / 5).reduced (4, 0));
+        cMix.setBounds (knobs.withTrimmedTop (knobs.getHeight() / 5).reduced (4, 0));
+        r.removeFromTop (6);
+        const int segH = adv ? 26 : 32;
+        auto row = [&] (juce::Label& l, juce::Component& seg)
         {
-            auto meters = r.removeFromRight (44);
-            grA.setBounds (meters.withTrimmedTop (20).withTrimmedBottom (20));
-            r.removeFromRight (6);
-            const int kh = r.getHeight() / 3;
-            cRatio.setBounds (r.removeFromTop (kh).reduced (24, 4));
-            cAttack.setBounds (r.removeFromTop (kh).reduced (24, 4));
-            cRelease.setBounds (r.reduced (24, 4));
-            cRatio.setLarge (true); cAttack.setLarge (true); cRelease.setLarge (true);
-        }
-        else
+            l.setBounds (r.removeFromTop (16));
+            seg.setBounds (r.removeFromTop (segH));
+            r.removeFromTop (adv ? 6 : 12);
+        };
+        row (ratioLabel, cRatio);
+        row (attackLabel, cAttack);
+        row (releaseLabel, cRelease);
+        if (adv)
         {
-            cRatio.setLarge (false); cAttack.setLarge (false); cRelease.setLarge (false);
-            auto meters = r.removeFromRight (64);
-            auto m1 = meters.removeFromLeft (32), m2 = meters;
-            grA.setBounds (m1.withTrimmedTop (6).withTrimmedBottom (120));
-            grB.setBounds (m2.withTrimmedTop (6).withTrimmedBottom (120));
-            r.removeFromRight (6);
-            auto stereoRow = r.removeFromTop (28);
-            cStereo.setBounds (stereoRow.removeFromLeft (160));
-            stereoRow.removeFromLeft (8);
-            cAutoRel.setBounds (stereoRow.removeFromLeft (70)); stereoRow.removeFromLeft (6);
-            cAutoMakeup.setBounds (stereoRow.removeFromLeft (80));
-            r.removeFromTop (8);
-            grid (r, 4, 4, { &cThreshold, &cRatio, &cAttack, &cRelease,
-                             &cInput, &cKnee, &cMakeup, &cMix,
-                             &cLink, &cWidth, &cSideThr, nullptr,
-                             &cHpf, &cLpf, nullptr, nullptr });
+            auto t = r.removeFromBottom (28);
+            cAutoGain.setBounds (t.removeFromLeft (t.getWidth() / 2).reduced (2, 0));
+            cExtSc.setBounds (t.reduced (2, 0));
+            r.removeFromBottom (6);
+            grid (r.removeFromTop (juce::jmin (r.getHeight(), 112)), 3, 1, { &cLink, &cHpf, &cLpf });
         }
     }
 
     // ---------------- maximizer ----------------
     {
-        auto r = maxArea.reduced (12, 0).withTrimmedTop (30).withTrimmedBottom (10);
         limOn.setBounds (maxArea.getRight() - 64, maxArea.getY() + 4, 54, 20);
-        mode.setBounds (r.removeFromTop (adv ? 34 : 44));
-        r.removeFromTop (8);
-        if (! adv)
-        {
-            auto meters = r.removeFromRight (44);
-            grLim.setBounds (meters.withTrimmedTop (20).withTrimmedBottom (20));
-            r.removeFromRight (6);
-            auto big = r.removeFromTop ((int) (r.getHeight() * 0.58f));
-            mInput.setBounds (big.removeFromLeft (big.getWidth() / 2).reduced (8));
-            mCeiling.setBounds (big.reduced (8));
-            mLoPunch.setBounds (r.removeFromLeft (r.getWidth() / 2).reduced (28, 4));
-            mDetail.setBounds (r.reduced (28, 4));
-            mLoPunch.setLarge (true); mDetail.setLarge (true);
-        }
-        else
-        {
-            mLoPunch.setLarge (false); mDetail.setLarge (false);
-            auto meters = r.removeFromRight (128);
-            grid (meters.withTrimmedBottom (meters.getHeight() / 2), 4, 1, { &grLim, &grClip, &actLow, &actHigh });
-            truePeakBtn.setBounds (meters.getX() + 6, meters.getCentreY() + 10, meters.getWidth() - 12, 28);
-            r.removeFromRight (6);
-            auto big = r.removeFromTop ((int) (r.getHeight() * 0.34f));
-            mInput.setBounds (big.removeFromLeft (big.getWidth() / 2).reduced (6));
-            mCeiling.setBounds (big.reduced (6));
-            grid (r, 4, 3, { &mLoPunch, &mDetail, &mTransients, &mBalance,
-                             &mDrive, &mSat, &mAmount, &mResponse,
-                             &mLoFreq, &mHiFreq, nullptr, nullptr });
-        }
+        auto r = maxArea.reduced (12, 0).withTrimmedTop (32).withTrimmedBottom (10);
+        auto meters = r.removeFromRight (adv ? 58 : 36);
+        if (adv) { grLim.setBounds (meters.removeFromLeft (29).withTrimmedBottom (180)); grProt.setBounds (meters.withTrimmedBottom (180)); }
+        else grLim.setBounds (meters.withTrimmedBottom (80));
+        r.removeFromRight (6);
+        mThreshold.setBounds (r.removeFromTop ((int) (r.getHeight() * 0.40f)).reduced (6));
+        auto ceilRow = r.removeFromTop (adv ? 118 : 128);
+        auto quick = ceilRow.removeFromRight (64);
+        mCeiling.setBounds (ceilRow.reduced (8, 2));
+        quick = quick.withSizeKeepingCentre (60, 64);
+        ceil10.setBounds (quick.removeFromTop (28)); quick.removeFromTop (8);
+        ceil03.setBounds (quick.removeFromTop (28));
+        if (adv) { truePeakBtn.setBounds (r.removeFromBottom (28).reduced (30, 0)); r.removeFromBottom (6); }
+        auto capRow = r.removeFromBottom (16);
+        charFast.setBounds (capRow.removeFromLeft (capRow.getWidth() / 2));
+        charSmooth.setBounds (capRow);
+        mCharacter.setBounds (r.reduced (6, 0));
     }
 
-    // ---------------- meters ----------------
+    // ---------------- soft clip ----------------
     {
-        auto r = meterArea.reduced (10, 0).withTrimmedTop (30).withTrimmedBottom (10);
+        clipOn.setBounds (clipArea.getRight() - 64, clipArea.getY() + 4, 54, 20);
+        auto r = clipArea.reduced (10, 0).withTrimmedTop (32).withTrimmedBottom (10);
+        grClip.setBounds (r.removeFromBottom (adv ? 150 : 220).reduced (r.getWidth() / 2 - 22, 4));
+        if (adv)
+        {
+            sAmount.setBounds (r.removeFromTop (r.getHeight() * 2 / 5).reduced (4));
+            sShape.setBounds (r.removeFromTop (r.getHeight() / 2).reduced (12, 2));
+            sHarm.setBounds (r.reduced (12, 2));
+        }
+        else sAmount.setBounds (r.reduced (4));
+    }
+
+    // ---------------- meters + I/O ----------------
+    {
+        auto r = meterArea.reduced (10, 0).withTrimmedTop (32).withTrimmedBottom (10);
         auto targetRow = r.removeFromBottom (26);
-        resetMetersBtn.setBounds (targetRow.removeFromRight (58));
+        resetMetersBtn.setBounds (targetRow.removeFromRight (56));
         targetRow.removeFromRight (4);
-        if (adv) { toleranceBox.setBounds (targetRow.removeFromRight (82)); targetRow.removeFromRight (4); }
+        if (adv) { toleranceBox.setBounds (targetRow.removeFromRight (78)); targetRow.removeFromRight (4); }
         targetBox.setBounds (targetRow);
         r.removeFromBottom (6);
-        if (! adv)
+        auto top = r.removeFromTop (adv ? 300 : r.getHeight());
+        auto io = top.removeFromLeft (150);
+        auto knobRow = io.removeFromBottom (90);
+        inGain.setBounds (knobRow.removeFromLeft (75));
+        outGain.setBounds (knobRow);
+        inMeter.setBounds (io.removeFromLeft (71));
+        io.removeFromLeft (8);
+        outMeter.setBounds (io);
+        top.removeFromLeft (8);
+        readout.setBounds (adv ? top : top.withTrimmedTop (top.getHeight() / 8).withTrimmedBottom (top.getHeight() / 8));
+        if (adv)
         {
-            auto meters = r.removeFromLeft (180);
-            inMeter.setBounds (meters.removeFromLeft (86));
-            meters.removeFromLeft (8);
-            outMeter.setBounds (meters);
-            r.removeFromLeft (10);
-            readout.setCompact (false);
-            readout.setBounds (r.withTrimmedTop (r.getHeight() / 6).withTrimmedBottom (r.getHeight() / 6));
-        }
-        else
-        {
-            auto top = r.removeFromTop (250);
-            auto meters = top.removeFromLeft (170);
-            inMeter.setBounds (meters.removeFromLeft (81));
-            meters.removeFromLeft (8);
-            outMeter.setBounds (meters);
-            top.removeFromLeft (8);
-            readout.setCompact (false);
-            readout.setBounds (top);
             r.removeFromTop (6);
-            vu.setBounds (r.removeFromTop (70));
+            vu.setBounds (r.removeFromTop (64));
             r.removeFromTop (6);
             correlation.setBounds (r.removeFromTop (18));
             r.removeFromTop (6);
@@ -394,30 +400,25 @@ void AurumEditor::layoutCanvas()
         solo.setBounds (row.removeFromLeft (300)); row.removeFromLeft (16);
         if (adv)
         {
-            auto d = r.removeFromRight (380);
-            ditherArea = d;
-            ditherBits.setBounds (d.removeFromLeft (140)); d.removeFromLeft (8);
+            auto d = r.removeFromRight (330);
+            ditherBits.setBounds (d.removeFromLeft (130)); d.removeFromLeft (8);
             noiseShape.setBounds (d.removeFromLeft (150));
-            row = row.withRight (ditherArea.getX() - 10);
+            row = row.withRight (d.getX() - 160);
         }
         warnLabel.setBounds (row.removeFromTop (row.getHeight() / 2));
         infoLabel.setBounds (row);
     }
 }
 
-void AurumEditor::Canvas::resized() {}
-
 void AurumEditor::Canvas::paint (juce::Graphics& g)
 {
     auto& e = ed;
     g.fillAll (colours::background);
-    // header
     auto h = e.headerArea.toFloat();
     g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1a1d23), 0, 0, colours::background, 0, h.getBottom(), false));
     g.fillRect (h);
     g.setColour (colours::border);
     g.drawHorizontalLine ((int) h.getBottom() - 1, 0.0f, h.getRight());
-    // logo: original wordmark
     g.setColour (colours::gold);
     g.setFont (AurumLookAndFeel::font (26.0f, true));
     g.drawText ("AURUM", 16, 10, 110, 34, juce::Justification::centredLeft);
@@ -427,10 +428,19 @@ void AurumEditor::Canvas::paint (juce::Graphics& g)
     g.setColour (colours::goldDim);
     g.fillRect (16.0f, 44.0f, 170.0f, 1.5f);
 
-    AurumLookAndFeel::drawPanel (g, e.compArea.toFloat(), "Mastering Compressor", true);
-    AurumLookAndFeel::drawPanel (g, e.maxArea.toFloat(), "Intelligent Loudness Maximizer", true);
-    AurumLookAndFeel::drawPanel (g, e.meterArea.toFloat(), "Metering  -  ITU-R BS.1770-4 / EBU R128", true);
+    AurumLookAndFeel::drawPanel (g, e.compArea.toFloat(), "Bus Compressor", true);
+    AurumLookAndFeel::drawPanel (g, e.maxArea.toFloat(), "Maximizer", true);
+    AurumLookAndFeel::drawPanel (g, e.clipArea.toFloat(), "Soft Clip", true);
+    AurumLookAndFeel::drawPanel (g, e.meterArea.toFloat(), "I/O  &  Loudness", true);
     AurumLookAndFeel::drawPanel (g, e.bottomArea.toFloat(), {}, true);
+    // signal-flow arrows between modules
+    g.setColour (colours::goldDim);
+    for (auto* a : { &e.compArea, &e.maxArea, &e.clipArea })
+    {
+        const float x = (float) a->getRight() + 1.0f, yy = (float) a->getY() + 14.0f;
+        juce::Path arrow; arrow.addTriangle (x, yy - 5.0f, x, yy + 5.0f, x + 8.0f, yy);
+        g.fillPath (arrow);
+    }
     g.setColour (colours::textDim);
     g.setFont (AurumLookAndFeel::font (10.5f, true));
     g.drawText ("MONITORING", e.monitorArea.getX(), e.monitorArea.getY() - 2, 200, 14, juce::Justification::centredLeft);
@@ -450,15 +460,11 @@ void AurumEditor::timerCallback()
     im.takeTruePeak (0); im.takeTruePeak (1); om.takeTruePeak (0); om.takeTruePeak (1);
 
     const auto params = proc.getEngineParams();
-    const bool ms = params.compStereoMode == mdsp::CompStereoMode::midSide;
-    grA.setLabel (ms ? "GR M" : "GR");
-    grB.setLabel (ms ? "GR S" : "GR S*");
-    grA.update (eng.takeCompGrA());
-    grB.update (eng.takeCompGrB());
+    grL.update (eng.takeCompGrL());
+    grR.update (eng.takeCompGrR());
     grLim.update (eng.takeLimiterGr());
+    grProt.update (eng.takeProtectionGr());
     grClip.update (eng.takeClipDb());
-    actLow.update (eng.takeLowPunch());
-    actHigh.update (eng.takeHighDetail());
 
     auto& ol = eng.outputLoudness();
     const float tpMax = toDb (juce::jmax (om.getHoldTruePeak (0), om.getHoldTruePeak (1)));
@@ -482,8 +488,8 @@ void AurumEditor::timerCallback()
     warnLabel.setText (warn.isEmpty() ? juce::String() : "Monitoring active: " + warn.joinIntoString (" | ") + "  (not for bouncing)",
                        juce::dontSendNotification);
     const double sr = eng.getSampleRate();
-    infoLabel.setText (juce::String (sr / 1000.0, 1) + " kHz  |  " + juce::String (eng.getOversamplingFactor()) + "x OS  |  latency "
-                           + juce::String (eng.getLatencySamples()) + " smp (" + juce::String (1000.0 * eng.getLatencySamples() / sr, 1) + " ms)  |  64-bit float",
+    infoLabel.setText (juce::String (sr / 1000.0, 1) + " kHz  |  clip " + juce::String (eng.getOversamplingFactor()) + "x OS  |  latency "
+                           + juce::String (eng.getLatencySamples()) + " smp (" + juce::String (1000.0 * eng.getLatencySamples() / sr, 1) + " ms)  |  64-bit",
                        juce::dontSendNotification);
 }
 

@@ -1,136 +1,105 @@
 # AURUM Master — DSP design
 
 All processing is 64-bit floating point. The engine (`source/dsp`) has no framework dependency; the VST3
-plug-in, the standalone application and the offline exporter all instantiate the same `mdsp::MasteringEngine`.
+plug-in, the standalone application and the offline exporter all run the same `mdsp::MasteringEngine`.
 
 ## Signal flow
 
 ```
-in ─► input meters (peak / TP / RMS / VU / BS.1770)
-   ─► Module A  Compressor ─────────────────────────────── (bypass x-fade, zero latency)
-   ─► Module B  Maximizer  ─────────────────────────────── (bypass x-fade against latency-matched delay)
-        input gain
-        → transient engine (LoPunch / Detail / Transients / Balance, 1 ms look-ahead)
-        → LF tightener (TIGHT mode)
-        → [OS block 1]  stereo-linked level-referenced saturation (Drive / Saturation)
-        → look-ahead true-peak limiter (mode-specific)
-        → [OS block 2]  stereo-linked, transient-aware soft clipper
-        → true-peak safety limiter (1 ms look-ahead)
-   ─► dither (final word length)
-   ─► output meters (this is exactly what an export contains)
-   ─► monitoring: constant gain → difference → global bypass/A-B → solo matrix   (listening only)
+INPUT ─► input meters
+      ─► INPUT GAIN
+      ─► BUS COMPRESSOR (zero latency)                                  bypass: x-fade
+      ─► MAXIMIZER  threshold gain (ceiling − threshold) → look-ahead limiter   bypass: x-fade vs. delay
+      ─► SOFT CLIP  (8x / 4x / 2x oversampled)                          bypass: x-fade vs. bit-exact delay
+      ─► TRUE-PEAK OUTPUT PROTECTION (1 ms look-ahead)
+      ─► OUTPUT GAIN (attenuation only)
+      ─► DITHER
+      ─► output meters  (= exactly what an export contains)
+      ─► monitoring: constant gain → difference → global A/B → solo     (listening only)
 ```
 
-Latency is constant for a given sample rate (it never changes with mode or settings), e.g. 567 samples
-(12.9 ms) at 44.1 kHz and 924 samples (9.6 ms) at 96 kHz, and is reported to the host.
+Latency is constant for a given rate (e.g. 450 samples / 9.4 ms at 48 kHz) and independent of all settings.
 
-## Module A – compressor (`Compressor.cpp`)
+## Bus compressor (`BusCompressor.cpp`)
 
-* Detector: optional 2nd-order Butterworth sidechain HPF / LPF, 4 ms mean-square detector (low ripple, stays fast),
-  converted to a sine-peak-equivalent level so the threshold reads like a peak level.
-* Gain computer: soft knee (quadratic), ratio 1–20:1. Ratio 1:1 or levels below the knee are exactly unity.
-* Ballistics: smooth decoupled peak detector in the log domain (Giannoulis, Massberg & Reiss, JAES 2012):
-  release stage feeding an attack stage. *Auto release* interpolates between 0.35x and 1.6x the release time
-  depending on how far the momentary GR exceeds its 1.5 s average: transient GR recovers quickly, sustained
-  GR slowly (no pumping on dense material, no dulled transients on sparse material).
-* Stereo: linked (max of L/R detectors) or Mid/Side (independent detectors, Side threshold offset).
-  *M/S Link* blends each side's GR toward the larger of the two. *GR Width* scales the side GR relative to mid
-  GR (0–200 %) in both modes; gains are applied in M/S, which for equal gains is identical to L/R gain.
-* Auto gain: optional slow (3 s) compensation of the average mid GR.
+An original implementation of the *behaviour* of a console VCA stereo bus compressor.
 
-## Transient engine (`TransientEngine.cpp`)
+* **Stepped controls** — ratio 2/4/10:1, attack 0.1–30 ms, release 0.1/0.3/0.6/1.2 s or Auto.
+* **Detector** — full-wave rectifier into an RC peak detector working on the *voltage* (linear) envelope:
+  attack charges towards the rectified level with the attack time constant; release discharges exponentially.
+  Because voltage decays exponentially, the gain recovers **linearly in dB per second** — the even, musical
+  release associated with bus compression "glue". The detector settles slightly below the waveform peak, like
+  the analog circuit (static-curve tests allow 0.5 dB for this).
+* **Character** — at the fastest attack/release the detector partially follows low-frequency waveforms,
+  producing the gritty, grabby sound of the hardware when pushed; at 10–30 ms / 0.6–1.2 s it is clean
+  (measured: −87 dB THD+N at 1 kHz, −67 dB at 100 Hz with 2:1, 30 ms, 1.2 s).
+* **Auto release** — the fast detector (0.1 s) plus a slow gain-reduction memory that only builds up under
+  sustained compression (0.8 s charge, 1.2 s discharge, in dB); the larger wins. Measured: recovery after a
+  50 ms burst ≈ 0.3 s, after 3 s of compression ≈ 2.1 s.
+* **Gain computer** — soft knee whose width depends on the ratio (10 dB at 2:1, 6 dB at 4:1, 3 dB at 10:1);
+  ratio changes glide over 30 ms (no gain steps). Below the knee the gain is exactly 1.
+* **Stereo link** 0–100 % — per-channel rectified level blended towards the larger channel; at 100 % both
+  channels receive identical gain, so the image cannot shift.
+* **Side-chain** — 2nd-order HPF (20 Hz = off … 500 Hz) and LPF (1 kHz … 20 kHz = off); optional external key
+  from the VST3 side-chain bus.
+* **Makeup**, **automatic gain compensation** (half the static reduction a 0 dBFS peak would receive) and
+  **Mix** (parallel, sample-aligned because the compressor has no latency).
 
-Detection is level-independent: short RMS pre-detectors feed fast/slow envelope followers and the transient
-amount is their ratio in dB. High-band and full-band detectors use *attack-only* followers (shared release),
-so only rising level counts; the low band keeps a longer emphasis window (kick body). Gains drive
-topology-preserving state-variable shelves (Zavalishin/Simper), which are modulation-stable and bit-exact
-identity at 0 dB. A 1 ms look-ahead lets the very first cycle of an attack be shaped.
+## Maximizer (`Limiter.cpp`, `limiterConfigForCharacter`)
 
-* **LoPunch** — dynamic low shelf (40–300 Hz) on low-band transients, up to ~+7.8 dB (150 % with Transients)
-* **Detail** — dynamic high shelf (1.5–12 kHz) on high-band transients
-* **Transients** — positive: adds to both bands; negative: full-band attack softening (up to −8 dB)
-* **Balance** — tilts the enhancement towards low or high
-* **Response** — length of the emphasised attack portion
+* **Threshold** — the signal is raised by (ceiling − threshold), so a peak at the threshold is brought exactly to
+  the ceiling; lower threshold = louder.
+* **Limiter core** — stereo-linked true-peak detection → required gain (knee never above the hard requirement) →
+  instant-attack, adaptive release in dB → sliding minimum over the 5 ms look-ahead → two cascaded moving averages
+  (S-shaped attack). Every stage can only lower the gain relative to every requirement in its window and the audio
+  is delayed accordingly, so peak control is *guaranteed* rather than approximated.
+* **Release intelligence** — program dependent (gain-reduction spikes above the running average recover with the
+  fast time, sustained reduction with the slow time) and frequency aware (release never shorter than
+  `lfRatio × tLF`, so bass is not modulated inside its own period).
+* **Character 0–10** (`e` = smooth S-mapping of the control):
 
-## Module B – maximizer
+  | | 0 (fast) | 5 (punchy) | 10 (smooth) |
+  |---|---|---|---|
+  | attack window | 0.25 ms | 2.5 ms | 4.75 ms |
+  | knee | 0 dB | 1 dB | 2 dB |
+  | transient / sustained release | 4 / 30 ms | 42 / 365 ms | 80 / 700 ms |
+  | release memory | 0.15 s | 0.78 s | 1.4 s |
+  | LF release floor | 15 ms | 62 ms | 110 ms |
 
-### Look-ahead limiter (`Limiter.cpp`)
+  Box-filter lengths morph by one sample per sample, so Character can be automated without clicks.
+* **True peak** — 64-tap/phase windowed-sinc interpolator at 8 phases (≤ 50 kHz), 4 (≤ 100 kHz) or 2,
+  plus parabolic refinement; exceeds the 4x resolution of ITU-R BS.1770-4 Annex 2.
 
-1. Detection: stereo-linked true peak (see below) or sample peak.
-2. Required gain `r[n]` (dB) = knee curve that is never above `min(0, T − peak)`, `T = ceiling + allowance`.
-3. Release: `e[n] = min(r[n], c·e[n−1])` — instant attack, exponential release in dB. The release time is
-   *program dependent* (spikes above the GR average recover fast) and *frequency aware*: it can never be shorter
-   than `lfRatio × tLF`, where `lfRatio` is the share of energy below 150 Hz, so bass is not modulated within
-   its own period (the main source of limiter distortion).
-4. Sliding minimum over `H = lookahead + 2` samples (monotonic deque, O(1)).
-5. Two cascaded moving averages (total support ≤ lookahead + 1): an S-shaped attack whose length is the mode's
-   attack. Lengths change by one sample per sample when the mode changes (no gain steps).
-6. Audio is delayed by `lookahead + 1 + detector latency`.
+## Soft clip (`SoftClip.h`)
 
-Because every stage can only lower the gain relative to every `r[]` inside its window, the gain applied to
-each sample is ≤ the gain required for *both* adjacent inter-sample intervals: peak control is guaranteed by
-construction, not approximated.
+After the maximizer its input peaks are at the ceiling `c`. Amount A (0–6 dB) lowers the clip knee to
+`k = c·10^(−A/20)`; a make-up then returns the largest peak exactly to `c`, so the body of the signal becomes up
+to A dB denser:
 
-### Modes (`MasteringEngine.cpp`, `limiterConfigForMode`)
+    y = G·k·(f(x/k + b) − f(b)) / f′(b),   f(u) = u / (1 + |u|^n)^(1/n)
 
-| | attack | knee | release fast/slow | LF floor | clip allowance (base + transient) | saturation |
-|---|---|---|---|---|---|---|
-| CLEAR  | 4.5 ms | 1.5 dB | 60 / 500 ms | 90 ms | 0 + 0 dB | none |
-| TIGHT  | 2.0 ms | 0.5 dB | 25 / 200 ms | 55 ms | 0.3 + 0.4 dB | light, even-order; LF tightener on |
-| PUNCHY | 1.5 ms | 0 | 45 / 400 ms | 70 ms | 0 + 4.0 dB (transients only) | very light even-order |
-| LOUD   | 0.7 ms | 0 | 8 / 120 ms | 40 ms | 1.5 + 2.0 dB | 35 % base mix, +25 % drive, strong even-order |
+* **Shape**: n = 2 (round knee) … 12 (firm knee). The curve never has a hard corner, which keeps aliasing low.
+* **Harmonics**: bias b = 0 … 0.35 adds even-order harmonics (2nd harmonic −139 dB → −17 dB on a full-scale
+  tone); a 1 Hz DC blocker removes the offset.
+* Stereo-linked (dominant-channel curve, common gain); runs at 8x (≤ 50 kHz), 4x (≤ 100 kHz) or 2x through
+  linear-phase half-band FIR cascades (120 dB stop band, integer-sample latency). At 0 % or bypassed the audio
+  takes a bit-exact latency-matched delay path.
 
-*Limiter Amount* below 100 % adds up to 2.5 dB of extra allowance (more peak control by the clipper).
-"Transientness" compares a peak envelope with a 15 ms hold (steady tones read as non-transient) against an
-80 ms-attack envelope of it, so a drum hit counts as transient for its first ~50–100 ms.
+## True-peak output protection, output gain, dither
 
-### Oversampled nonlinear stages (`Oversampler.cpp`, `Saturation.h`)
+A second look-ahead limiter (1 ms, same detector) absorbs the small reconstruction overshoot that clipping and
+down-sampling can create. Output gain is attenuation only, then dither: TPDF error-feedback quantiser with
+None / Flat / Normal (3-tap E-weighted) / Ultra (9-tap F-weighted) shaping (`(1 − z⁻¹)²/³` above 50 kHz). When
+dither is on, the internal ceiling is lowered by the worst-case dither excursion (2–16 LSB) so the dithered output
+also respects the ceiling.
 
-Linear-phase half-band FIR cascades designed at start-up with a Kaiser window (120 dB stop band; pass band to
-0.4535·fs = 20 kHz at 44.1 kHz). Tap counts make the up+down latency an exact integer number of base samples
-so dry/wet paths align sample-exactly. 8x at ≤ 50 kHz, 4x at ≤ 100 kHz, 2x above. When a stage is idle the audio
-takes a latency-matched, bit-exact delay path (20 ms cross-fade on change), which is why CLEAR at neutral
-settings nulls perfectly.
+## Metering
 
-* **Saturation** — `f(x) = r·(tanh(x/r + b) − tanh b)/sech²b`, unity small-signal gain, bias `b` for even
-  harmonics, DC blocker; *Drive* places the knee `r` from +6 dB to −6 dB relative to the ceiling, and a make-up
-  `G = c/f(c)` keeps a ceiling-level signal at the ceiling, so Drive adds density rather than lowering level.
-  *Saturation* is the wet/dry amount. Stereo-linked (dominant-channel curve, common gain).
-* **Soft clipper** — identity below `a = 2c − m`, then `a + (c − a)·tanh((|x| − a)/(c − a))`: slope 1 and
-  curvature 0 at the knee (C2), asymptotic to the ceiling, no hard corner. Its allowance and ceiling are
-  delivered time-aligned by the limiter, so it completes exactly the job the limiter left for it. Stereo-linked.
-
-### True peak (`TruePeak.cpp`)
-
-Polyphase windowed-sinc interpolator, 64 taps per phase (Kaiser β = 7, flat to ~20.5 kHz at 44.1 kHz), 8 phases at
-≤ 50 kHz (4 at ≤ 100 kHz, 2 above), followed by a parabolic fit through the largest sub-sample value and its
-neighbours. This exceeds the 4x resolution of ITU-R BS.1770-4 Annex 2, whose classic implementation can
-under-read by up to ~0.5 dB near Nyquist. The final safety limiter uses the same detector with a 1 ms
-look-ahead to absorb the small reconstruction overshoot of the down-sampled clipper output.
-
-## Metering (`LoudnessMeter.cpp`, `Meters.h`)
-
-* K-weighting from the analog prototype for any sample rate (reproduces the BS.1770 48 kHz coefficients).
-* Momentary 400 ms / short-term 3 s windows updated every 100 ms.
-* Integrated: 400 ms blocks with 75 % overlap, absolute gate −70 LUFS, relative gate −10 LU, computed from a
-  0.01 LU histogram that also accumulates exact block energies (no storage growth, no audio-thread allocation).
-* LRA (EBU Tech 3342): short-term values, −70 LUFS absolute and −20 LU relative gate, P95 − P10.
-* RMS (300 ms), VU (critically damped, 99 % in 300 ms, sine-RMS calibrated, 0 VU = −18 dBFS), correlation (300 ms).
-* All results are published through atomics; the UI never locks the audio thread.
-
-## Dither (`Dither.h`)
-
-Error-feedback quantiser `w = x − Σ hₖ e[n−k]`, `y = Q(w + d)`, `e = y − w`, TPDF `d` (±1 LSB). Shapes: None,
-Flat (`1 − 0.5z⁻¹`), Normal (3-tap E-weighted, Wannamaker), Ultra (9-tap F-weighted, Wannamaker); above 50 kHz
-Normal/Ultra use `(1 − z⁻¹)²` / `(1 − z⁻¹)³` to move the noise above the audio band. Output is clamped to the
-legal integer range with a bounded error feedback (no limit cycles).
+BS.1770-4 K-weighting for any rate; momentary/short-term windows every 100 ms; integrated with −70 LUFS / −10 LU
+gating; LRA per EBU Tech 3342; RMS, VU, correlation; all published through atomics (lock-free UI).
 
 ## Real-time safety
 
-* No allocation, locks or I/O on the audio thread (all buffers are sized in `prepare`; the standalone file player
-  reads from an immutable in-memory buffer under a try-lock and decodes/resamples on a worker thread).
-* Flush-to-zero/denormals-are-zero during processing plus anti-denormal offsets in recursive filters.
-* All gains/parameters are smoothed per sample; module bypasses, oversampling-path changes and solo changes are
-  cross-faded.
-* Parameters are read once per processing block (JUCE delivers automation per block) and then smoothed per
-  sample inside the engine.
+No allocation, locks or I/O on the audio thread; flush-to-zero plus anti-denormal offsets; all gains smoothed per
+sample; bypasses, oversampling-path changes and solo changes cross-faded. JUCE delivers automation per processing
+block; the engine then smooths every parameter per sample.

@@ -2,63 +2,66 @@
 
 ## Views
 
-* **Easy** — compressor Ratio / Attack / Release, the four maximizer modes, Input Gain, Output Ceiling, LoPunch,
-  Detail, input/output meters and loudness read-outs.
-* **Advanced** — every control: compressor threshold, knee, makeup, mix, stereo/M-S, M/S link, GR width, side
-  threshold, sidechain filters, auto release/gain; Drive, Transients, Balance, Limiter Amount, Saturation,
-  transient response and frequencies, True Peak; full metering; dither.
+* **Easy** — compressor Threshold / Ratio / Attack / Release / Makeup / Mix, maximizer Threshold / Ceiling /
+  Character, Soft Clip amount, Input and Output gain, meters and loudness read-outs.
+* **Advanced** — adds Stereo Link, side-chain HPF/LPF, external side-chain, auto gain, True Peak, clip Shape and
+  Harmonics, protection meter, full metering and dither.
 
-Switching views never changes the sound. The window can be resized from the bottom-right corner.
+## Signal flow
+
+Input gain → bus compressor → maximizer → soft clip → true-peak protection → output gain → dither.
 
 ## Typical workflow
 
-1. Set the **loudness target** (bottom of the meter panel) — e.g. *Spotify / YouTube −14 LUFS*.
-2. Choose a **mode**: start with CLEAR; try PUNCHY for drum-driven material, TIGHT for bass-heavy material,
-   LOUD when loudness matters more than dynamics.
-3. Set the **Output Ceiling** (−1.0 dBTP is the common streaming recommendation) with **True Peak** on.
-4. Raise **Input Gain** until the integrated loudness reaches the target. Watch the LIMIT meter: a few dB of
-   peak reduction is typical; more than ~6 dB usually means the mix or mode should be reconsidered.
-5. Use **LoPunch** and **Detail** to restore low-end impact and top-end definition lost to limiting.
-6. Optional: add gentle glue with the **compressor** (e.g. 1.5–2:1, 30 ms attack, auto release, 1–3 dB GR).
-7. Compare fairly: enable **Constant Gain** (Match Loudness in the standalone app) and toggle **Bypass / A-B**.
-   Use **Difference** to hear exactly what the processing removes or adds.
-8. Turn monitoring aids off (Difference / Constant Gain / Solo), set **Dither** to the delivery bit depth, then
-   export (standalone) or bounce (DAW).
+1. Choose a **loudness target** (bottom of the meter panel), e.g. *Spotify / YouTube −14 LUFS*.
+2. **Glue with the bus compressor**: start at 2:1, attack 10 or 30 ms, release Auto, and lower the Threshold
+   until the GR meters move about 1–3 dB on the loudest parts. Slower attacks let drum transients through
+   (punch); faster attacks tame them. Add Makeup or enable Auto Gain, and use Mix for parallel compression.
+   A side-chain HPF of 60–120 Hz stops the bass from driving the compressor.
+3. **Maximizer**: set the **Ceiling** (−1.0 dBTP for streaming, −0.3 for CD/loud masters) with True Peak on,
+   then lower the **Threshold** until the integrated loudness reaches the target.
+4. **Character**: around 5 for most material; towards 10 for acoustic/dynamic music (smoothest, least
+   distortion); towards 0 for maximum loudness and aggression.
+5. **Soft Clip**: add 20–50 % for extra density at the same ceiling; Shape controls how round the clipping is,
+   Harmonics adds warmth (even order).
+6. Compare fairly with **Constant Gain** (Match Loudness in the standalone app) and **Bypass**; use
+   **Difference** to hear what the processing changes.
+7. Turn monitoring aids off, set **Dither** for the delivery format, then export or bounce.
 
 ## Controls
 
-### Compressor
-| Control | Range | Notes |
-|---|---|---|
-| Threshold | −40…0 dB | level (sine-peak equivalent) where compression starts |
-| Ratio | 1…20:1 | 1:1 = no compression |
-| Attack / Release | 0.1–100 ms / 10–2000 ms | |
-| Auto Rel | on/off | program-dependent release |
-| Knee | 0–12 dB | |
-| Input / Makeup | ±12 dB | |
-| Auto Gain | on/off | slow compensation of average gain reduction |
-| Mix | 0–100 % | parallel compression |
-| Stereo / Mid-Side | | M/S = independent Mid and Side detection |
-| M/S Link | 0–100 % | 100 % = Mid and Side follow the larger reduction |
-| Side Thr | ±12 dB | Side threshold offset (M/S mode) |
-| GR Width | 0–200 % | side GR relative to mid GR; < 100 % keeps width |
-| SC HPF / SC LPF | 20–500 Hz / 1–20 kHz | detector filters ("Off" at the extremes) |
+### Bus compressor
+| Control | Values |
+|---|---|
+| Threshold | −40 … 0 dB |
+| Ratio | 2:1, 4:1, 10:1 |
+| Attack | 0.1, 0.3, 1, 3, 10, 30 ms |
+| Release | 0.1, 0.3, 0.6, 1.2 s, Auto (program dependent) |
+| Makeup | 0 … +20 dB |
+| Auto Gain | static compensation for the threshold/ratio setting |
+| Mix | 0 … 100 % (parallel) |
+| Stereo Link | 0 … 100 % (100 % = identical gain on both channels) |
+| SC HPF / SC LPF | 20–500 Hz / 1–20 kHz ("Off" at the extremes) |
+| Ext SC | key from the VST3 side-chain input (enable the side-chain bus in your DAW) |
 
 ### Maximizer
-| Control | Range | Notes |
-|---|---|---|
-| Mode | Clear / Tight / Punchy / Loud | see README |
-| Input Gain | 0…+24 dB | drive into the limiter |
-| Output Ceiling | −12…0 dB(TP) | |
-| LoPunch / Detail | 0–100 % | low / high band transient enhancement |
-| Transients | −100…+100 % | + attack emphasis, − attack softening |
-| Balance | low…high | tilts LoPunch/Detail |
-| Drive | 0–100 % | saturation knee level (density) |
-| Saturation | 0–100 % | amount of saturated signal |
-| Limiter Amt | 0–100 % | 100 % = all peak control by the limiter; lower = more soft clipping |
-| Response | 0–100 % | length of the emphasised attack |
-| LoPunch Freq / Detail Freq | 40–300 Hz / 1.5–12 kHz | |
-| True Peak | on/off | inter-sample peak limiting |
+| Control | Values |
+|---|---|
+| Threshold | −30 … 0 dB — peaks at the threshold are raised to the ceiling |
+| Ceiling | −12 … 0 dB(TP), quick buttons −1.0 / −0.3 |
+| Character | 0 fast & aggressive … 5 balanced & punchy … 10 smooth & transparent |
+| True Peak | inter-sample peak limiting |
+
+### Soft clip
+| Control | Values |
+|---|---|
+| Soft Clip | 0 … 100 % (up to 6 dB of added density) |
+| Shape | smooth … firm knee |
+| Harmonics | odd (symmetric) … added even-order |
+| On | stage bypass |
+
+### Input / Output
+Input gain (±24 dB) before the compressor; Output gain (−24 … 0 dB) after true-peak protection.
 
 ### Monitoring (listening aids — not for bouncing)
 Difference, Constant Gain, Solo (Stereo / Mid / Side / Left / Right), global Bypass. A yellow warning in the

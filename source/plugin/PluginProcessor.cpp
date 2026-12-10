@@ -6,7 +6,8 @@ namespace aurum
 AurumProcessor::AurumProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                          .withInput ("Sidechain", juce::AudioChannelSet::stereo(), false)),
       apvts (*this, &undoManager, "AURUM", createParameterLayout()),
       bridge (apvts),
       presets (apvts, undoManager)
@@ -24,7 +25,14 @@ bool AurumProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
     const auto out = layouts.getMainOutputChannelSet();
     const auto in = layouts.getMainInputChannelSet();
     if (out != juce::AudioChannelSet::stereo()) return false;
-    return in == juce::AudioChannelSet::stereo() || in == juce::AudioChannelSet::mono();
+    if (in != juce::AudioChannelSet::stereo() && in != juce::AudioChannelSet::mono()) return false;
+    // optional external side-chain (key) input for the bus compressor
+    if (layouts.inputBuses.size() > 1)
+    {
+        const auto sc = layouts.getChannelSet (true, 1);
+        if (! sc.isDisabled() && sc != juce::AudioChannelSet::stereo() && sc != juce::AudioChannelSet::mono()) return false;
+    }
+    return true;
 }
 
 void AurumProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -34,6 +42,8 @@ void AurumProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     // All allocation happens here, never on the audio thread.
     bufL.assign ((size_t) maxBlock, 0.0);
     bufR.assign ((size_t) maxBlock, 0.0);
+    keyL.assign ((size_t) maxBlock, 0.0);
+    keyR.assign ((size_t) maxBlock, 0.0);
     engine.setParams (bridge.read());
     engine.prepare (sampleRate, maxBlock);
     engine.setMonitoringEnabled (true);
@@ -46,8 +56,17 @@ void AurumProcessor::processAny (juce::AudioBuffer<T>& buffer)
 {
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
-    const int numIn = getTotalNumInputChannels();
+    const int numIn = getMainBusNumInputChannels();
     if (buffer.getNumChannels() < 2 || numSamples == 0) return;
+    // external side-chain bus (VST3 aux input), if the host enabled it
+    const T* scL = nullptr; const T* scR = nullptr;
+    if (getBusCount (true) > 1)
+        if (auto* bus = getBus (true, 1); bus != nullptr && bus->isEnabled() && bus->getNumberOfChannels() > 0)
+        {
+            auto sc = getBusBuffer (buffer, true, 1);
+            scL = sc.getReadPointer (0);
+            scR = sc.getReadPointer (sc.getNumChannels() > 1 ? 1 : 0);
+        }
 
     engine.setParams (bridge.read());
 
@@ -71,7 +90,12 @@ void AurumProcessor::processAny (juce::AudioBuffer<T>& buffer)
             if (numIn >= 2) for (int i = 0; i < n; ++i) r[i] = (double) outR[pos + i];
             else std::copy (l, l + n, r);
         }
-        engine.process (l, r, n);
+        if (scL != nullptr)
+        {
+            for (int i = 0; i < n; ++i) { keyL[(size_t) i] = (double) scL[pos + i]; keyR[(size_t) i] = (double) scR[pos + i]; }
+            engine.process (l, r, n, keyL.data(), keyR.data());
+        }
+        else engine.process (l, r, n);
         for (int i = 0; i < n; ++i) { outL[pos + i] = (T) l[i]; outR[pos + i] = (T) r[i]; }
         pos += n;
     }

@@ -64,7 +64,7 @@ private:
     PresetManager presets;
     mdsp::MasteringEngine engine;
     FilePlayer player;
-    std::vector<double> bufL, bufR;
+    std::vector<double> bufL, bufR, keyL, keyR;
     int maxBlock = 512;
     std::atomic<double> currentRate { 44100.0 };
 
