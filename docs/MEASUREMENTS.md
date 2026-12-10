@@ -34,69 +34,69 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 
 | | Check | Measured |
 |---|---|---|
-| PASS | Ceiling -1 dBTP char 0 | mix  <20k thr -7 @44.1k           sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | pink <20k thr -7 @44.1k           sample pk=-1.000 TP(16x ref)=-0.986 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | mix  <20k thr -19 @44.1k          sample pk=-1.000 TP(16x ref)=-0.984 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | pink <20k thr -19 @44.1k          sample pk=-1.000 TP(16x ref)=-0.980 dBTP |
-| PASS | Ceiling -1 dBTP char 0 +clip mix | <20k thr -7 @44.1k           sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 0       mix  <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 0       pink <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.986 dBTP |
+| PASS | Ceiling -1 dBTP char 0       mix  <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.984 dBTP |
+| PASS | Ceiling -1 dBTP char 0       pink <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.980 dBTP |
+| PASS | Ceiling -1 dBTP char 0 +clip mix  <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
 | PASS | Ceiling -1 dBTP char 0 +clip pink <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.975 dBTP |
-| PASS | Ceiling -1 dBTP char 0 +clip mix | <20k thr -19 @44.1k          sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 0 +clip mix  <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
 | PASS | Ceiling -1 dBTP char 0 +clip pink <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.975 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  <20k thr -7 @44.1k           sample pk=-1.000 TP(16x ref)=-0.996 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink <20k thr -7 @44.1k           sample pk=-1.000 TP(16x ref)=-0.990 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  <20k thr -19 @44.1k          sample pk=-1.000 TP(16x ref)=-0.987 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink <20k thr -19 @44.1k          sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | <20k thr -7 @44.1k           sample pk=-1.030 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.996 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.990 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.987 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  <20k thr -7 @44.1k | sample pk=-1.030 TP(16x ref)=-0.992 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.993 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | <20k thr -19 @44.1k          sample pk=-1.021 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  <20k thr -19 @44.1k | sample pk=-1.021 TP(16x ref)=-0.992 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.974 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | mix  <20k thr -7 @44.1k          sample pk=-1.000 TP(16x ref)=-0.996 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | pink <20k thr -7 @44.1k          sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | mix  <20k thr -19 @44.1k         sample pk=-1.000 TP(16x ref)=-0.988 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | pink <20k thr -19 @44.1k         sample pk=-1.000 TP(16x ref)=-0.987 dBTP |
-| PASS | Ceiling -1 dBTP char 10 +clip mix | <20k thr -7 @44.1k          sample pk=-1.030 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 10       mix  <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.996 dBTP |
+| PASS | Ceiling -1 dBTP char 10       pink <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 10       mix  <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.988 dBTP |
+| PASS | Ceiling -1 dBTP char 10       pink <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.987 dBTP |
+| PASS | Ceiling -1 dBTP char 10 +clip mix  <20k thr -7 @44.1k | sample pk=-1.030 TP(16x ref)=-0.992 dBTP |
 | PASS | Ceiling -1 dBTP char 10 +clip pink <20k thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.994 dBTP |
-| PASS | Ceiling -1 dBTP char 10 +clip mix | <20k thr -19 @44.1k         sample pk=-1.022 TP(16x ref)=-0.992 dBTP |
+| PASS | Ceiling -1 dBTP char 10 +clip mix  <20k thr -19 @44.1k | sample pk=-1.022 TP(16x ref)=-0.992 dBTP |
 | PASS | Ceiling -1 dBTP char 10 +clip pink <20k thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.993 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  fullband thr -7 @44.1k       sample pk=-1.001 TP(16x ref)=-0.858 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink fullband thr -7 @44.1k       sample pk=-1.000 TP(16x ref)=-0.856 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  fullband thr -19 @44.1k      sample pk=-1.000 TP(16x ref)=-0.858 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink fullband thr -19 @44.1k      sample pk=-1.000 TP(16x ref)=-0.805 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | fullband thr -7 @44.1k       sample pk=-1.013 TP(16x ref)=-0.926 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  fullband thr -7 @44.1k | sample pk=-1.001 TP(16x ref)=-0.858 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink fullband thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.856 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  fullband thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.858 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink fullband thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.805 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  fullband thr -7 @44.1k | sample pk=-1.013 TP(16x ref)=-0.926 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink fullband thr -7 @44.1k | sample pk=-1.000 TP(16x ref)=-0.918 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | fullband thr -19 @44.1k      sample pk=-1.013 TP(16x ref)=-0.930 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  fullband thr -19 @44.1k | sample pk=-1.013 TP(16x ref)=-0.930 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink fullband thr -19 @44.1k | sample pk=-1.000 TP(16x ref)=-0.869 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | mix  <20k thr -7 @96.0k           sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | pink <20k thr -7 @96.0k           sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | mix  <20k thr -19 @96.0k          sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 0 | pink <20k thr -19 @96.0k          sample pk=-1.000 TP(16x ref)=-0.975 dBTP |
-| PASS | Ceiling -1 dBTP char 0 +clip mix | <20k thr -7 @96.0k           sample pk=-1.000 TP(16x ref)=-1.000 dBTP |
+| PASS | Ceiling -1 dBTP char 0       mix  <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
+| PASS | Ceiling -1 dBTP char 0       pink <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
+| PASS | Ceiling -1 dBTP char 0       mix  <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
+| PASS | Ceiling -1 dBTP char 0       pink <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.975 dBTP |
+| PASS | Ceiling -1 dBTP char 0 +clip mix  <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-1.000 dBTP |
 | PASS | Ceiling -1 dBTP char 0 +clip pink <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 0 +clip mix | <20k thr -19 @96.0k          sample pk=-1.000 TP(16x ref)=-1.000 dBTP |
+| PASS | Ceiling -1 dBTP char 0 +clip mix  <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-1.000 dBTP |
 | PASS | Ceiling -1 dBTP char 0 +clip pink <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.988 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  <20k thr -7 @96.0k           sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink <20k thr -7 @96.0k           sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  <20k thr -19 @96.0k          sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink <20k thr -19 @96.0k          sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | <20k thr -7 @96.0k           sample pk=-1.006 TP(16x ref)=-1.000 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  <20k thr -7 @96.0k | sample pk=-1.006 TP(16x ref)=-1.000 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.997 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | <20k thr -19 @96.0k          sample pk=-1.000 TP(16x ref)=-0.999 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.999 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | mix  <20k thr -7 @96.0k          sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | pink <20k thr -7 @96.0k          sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | mix  <20k thr -19 @96.0k         sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 10 | pink <20k thr -19 @96.0k         sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
-| PASS | Ceiling -1 dBTP char 10 +clip mix | <20k thr -7 @96.0k          sample pk=-1.016 TP(16x ref)=-1.000 dBTP |
+| PASS | Ceiling -1 dBTP char 10       mix  <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
+| PASS | Ceiling -1 dBTP char 10       pink <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
+| PASS | Ceiling -1 dBTP char 10       mix  <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
+| PASS | Ceiling -1 dBTP char 10       pink <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.982 dBTP |
+| PASS | Ceiling -1 dBTP char 10 +clip mix  <20k thr -7 @96.0k | sample pk=-1.016 TP(16x ref)=-1.000 dBTP |
 | PASS | Ceiling -1 dBTP char 10 +clip pink <20k thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.995 dBTP |
-| PASS | Ceiling -1 dBTP char 10 +clip mix | <20k thr -19 @96.0k         sample pk=-1.011 TP(16x ref)=-1.000 dBTP |
+| PASS | Ceiling -1 dBTP char 10 +clip mix  <20k thr -19 @96.0k | sample pk=-1.011 TP(16x ref)=-1.000 dBTP |
 | PASS | Ceiling -1 dBTP char 10 +clip pink <20k thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.991 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  fullband thr -7 @96.0k       sample pk=-1.000 TP(16x ref)=-0.853 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink fullband thr -7 @96.0k       sample pk=-1.000 TP(16x ref)=-0.856 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | mix  fullband thr -19 @96.0k      sample pk=-1.000 TP(16x ref)=-0.834 dBTP |
-| PASS | Ceiling -1 dBTP char 5 | pink fullband thr -19 @96.0k      sample pk=-1.000 TP(16x ref)=-0.796 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | fullband thr -7 @96.0k       sample pk=-1.060 TP(16x ref)=-0.938 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  fullband thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.853 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink fullband thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.856 dBTP |
+| PASS | Ceiling -1 dBTP char 5       mix  fullband thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.834 dBTP |
+| PASS | Ceiling -1 dBTP char 5       pink fullband thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.796 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  fullband thr -7 @96.0k | sample pk=-1.060 TP(16x ref)=-0.938 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink fullband thr -7 @96.0k | sample pk=-1.000 TP(16x ref)=-0.855 dBTP |
-| PASS | Ceiling -1 dBTP char 5 +clip mix | fullband thr -19 @96.0k      sample pk=-1.019 TP(16x ref)=-0.900 dBTP |
+| PASS | Ceiling -1 dBTP char 5 +clip mix  fullband thr -19 @96.0k | sample pk=-1.019 TP(16x ref)=-0.900 dBTP |
 | PASS | Ceiling -1 dBTP char 5 +clip pink fullband thr -19 @96.0k | sample pk=-1.000 TP(16x ref)=-0.866 dBTP |
 | PASS | Ceiling -0.3 dBTP (char 5, clip 40 %) | TP(16x ref)=-0.298 dBTP |
 | PASS | Output gain -3 dB after true-peak protection | sample peak -4.000 dBFS |
@@ -108,9 +108,9 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 | PASS | Character 0 vs 5 changes the output | difference -14.2 dB rel. |
 | PASS | Character 0 vs 10 changes the output | difference -11.1 dB rel. |
 | PASS | Character 5 vs 10 changes the output | difference -18.9 dB rel. |
-| PASS | Character: | loudness decreases monotonically from fast (0) to smooth (10) LUFS 0:-9.80 2.5:-10.46 5:-11.40 7.5:-12.05 10:-12.32 |
-| PASS | Character: | limiter distortion falls from aggressive (0) to transparent (10) THD+N 40 Hz: 0:-37.5 2.5:-49.6 5:-56.3 7.5:-59.3 10:-59.9 dB |
-| PASS | Character: | transient handling (avg. ducking of sustained content by kicks) char 0: -1.04 dB, 5: -2.93 dB, 10: -3.82 dB |
+| PASS | Character: loudness decreases monotonically from fast (0) to smooth (10) | LUFS 0:-9.80 2.5:-10.46 5:-11.40 7.5:-12.05 10:-12.32 |
+| PASS | Character: limiter distortion falls from aggressive (0) to transparent (10) | THD+N 40 Hz: 0:-37.5 2.5:-49.6 5:-56.3 7.5:-59.3 10:-59.9 dB |
+| PASS | Character: transient handling (avg. ducking of sustained content by kicks) | char 0: -1.04 dB, 5: -2.93 dB, 10: -3.82 dB |
 | PASS | Character automation sweep: no clicks | > 12 kHz: sweep -151.6 dBFS vs steady max -122.8 |
 
 ### Compressor
@@ -126,8 +126,8 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 | PASS | Bus comp below the knee is exactly unity gain | max /diff/ = 0 |
 | PASS | Bus comp attack steps are ordered (time to 63 % GR) | 0.1:0.12 0.3:0.23 1:0.75 3:2.25 10:7.31 30:21.25 ms |
 | PASS | Bus comp release steps are ordered (recovery speed) | 0.1 s: 78 dB/s, 0.3 s: 26, 0.6 s: 13, 1.2 s: 7 dB/s |
-| PASS | Bus | comp Auto release: transients recover fast, sustained compression slowly recovery to <3 dB GR: after 50 ms burst 311 ms, after 3 s 2104 ms |
-| PASS | Stereo | link 100 %: quiet channel follows the loud channel's GR R change -12.12 dB |
+| PASS | Bus comp Auto release: transients recover fast, sustained compression slowly | recovery to <3 dB GR: after 50 ms burst 311 ms, after 3 s 2104 ms |
+| PASS | Stereo link 100 %: quiet channel follows the loud channel's GR | R change -12.12 dB |
 | PASS | Stereo link 0 %: independent channels | R change 0.000 dB |
 | PASS | Side-chain HPF 200 Hz reduces compression of 40 Hz | out -18.16 dB -> -6.00 dB |
 | PASS | External side-chain keys the compressor | with key -12.15 dB, internal 0.000 dB |
@@ -141,8 +141,8 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 | PASS | Limiter THD+N, character 10, ~4 dB GR 40 Hz | THD+N = -59.9 dB |
 | PASS | Limiter THD+N, character 10, ~4 dB GR 100 Hz | THD+N = -167.3 dB |
 | PASS | Limiter THD+N, character 10, ~4 dB GR 1000 Hz | THD+N = -167.0 dB |
-| PASS | Bus | comp 100 Hz: glue (2:1, 30 ms, 1.2 s) clean, aggressive (10:1, 0.1 ms, 0.1 s) characterful THD+N glue -66.9 dB, aggressive -38.0 dB |
-| PASS | Bus | comp 1000 Hz: glue (2:1, 30 ms, 1.2 s) clean, aggressive (10:1, 0.1 ms, 0.1 s) characterful THD+N glue -87.0 dB, aggressive -57.8 dB |
+| PASS | Bus comp 100 Hz: glue (2:1, 30 ms, 1.2 s) clean, aggressive (10:1, 0.1 ms, 0.1 s) characterful | THD+N glue -66.9 dB, aggressive -38.0 dB |
+| PASS | Bus comp 1000 Hz: glue (2:1, 30 ms, 1.2 s) clean, aggressive (10:1, 0.1 ms, 0.1 s) characterful | THD+N glue -87.0 dB, aggressive -57.8 dB |
 
 ### Dither
 
@@ -211,9 +211,9 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 | | Check | Measured |
 |---|---|---|
 | PASS | Null: neutral settings == delayed input | max /diff/ = 0 |
-| PASS | Null: | compressor, maximizer and soft clip bypassed (heavy settings) == input max /diff/ = 0 |
+| PASS | Null: compressor, maximizer and soft clip bypassed (heavy settings) == | input max /diff/ = 0 |
 | PASS | Null: soft clip enabled at 0 % amount is bit-transparent | max /diff/ = 0 |
-| PASS | Null: | global bypass (monitor path) == latency-compensated input max /diff/ = 0 |
+| PASS | Null: global bypass (monitor path) == latency-compensated | input max /diff/ = 0 |
 | PASS | Difference monitor at neutral settings is silent | peak = -400.0 dBFS |
 | PASS | Latency report matches measured impulse delay @ 44.1 kHz | reported=427 measured=427 (9.68 ms) |
 | PASS | Latency report matches measured impulse delay @ 48.0 kHz | reported=450 measured=450 (9.38 ms) |
@@ -259,7 +259,7 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 | PASS | Sample rate 176.4 kHz: finite, ceiling held, real-time factor | peak -1.142 dBFS, 5.9x real time (all stages, 1 core) |
 | PASS | Sample rate 192.0 kHz: finite, ceiling held, real-time factor | peak -0.799 dBFS, 5.7x real time (all stages, 1 core) |
 | PASS | Denormal tail: finite output, no slowdown | 0.28 s for 3 s of audio |
-| PASS | Automation | stress (gains/threshold/ceiling/bypass/ratio/link every 20 ms): no clicks peak > 12 kHz = -78.7 dBFS |
+| PASS | Automation stress (gains/threshold/ceiling/bypass/ratio/link every 20 ms): no clicks | peak > 12 kHz = -78.7 dBFS |
 | PASS | Constant gain monitoring matches input loudness | input -22.11 LUFS, monitored 0.00 (-22.14) |
 | PASS | Solo Left routes L to both outputs | ok |
 | PASS | Solo Side outputs (L-R)/2 | max err 0 |
@@ -272,8 +272,8 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 | PASS | Soft clip 50 %: denser/louder at the same ceiling | LUFS -12.57 -> -9.63, TP -0.991 dBTP |
 | PASS | Soft clip 100 %: denser/louder at the same ceiling | LUFS -12.57 -> -8.05, TP -0.986 dBTP |
 | PASS | Soft clip bypass removes the stage exactly | max /diff/ = 0 |
-| PASS | Soft | clip Shape: hard knee has more high-order (9th) harmonics than smooth 9th: smooth -47.1 dB, hard -35.6 dB |
-| PASS | Soft | clip Harmonics: 0 % symmetric (no 2nd), 100 % adds even order 2nd harmonic -139.4 dB -> -17.4 dB |
+| PASS | Soft clip Shape: hard knee has more high-order (9th) harmonics | than smooth 9th: smooth -47.1 dB, hard -35.6 dB |
+| PASS | Soft clip Harmonics: 0 % symmetric (no | 2nd), 100 % adds even order 2nd harmonic -139.4 dB -> -17.4 dB |
 | PASS | Soft clip aliasing (amount/shape/harmonics 100 %) 1000 Hz | non-harmonic energy -110.8 dB rel. fundamental |
 | PASS | Soft clip aliasing (amount/shape/harmonics 100 %) 5000 Hz | non-harmonic energy -122.4 dB rel. fundamental |
 | PASS | Soft clip aliasing (amount/shape/harmonics 100 %) 9000 Hz | non-harmonic energy -84.7 dB rel. fundamental |
@@ -284,9 +284,9 @@ No formal listening tests have been run yet. Suggested loudness-matched procedur
 |---|---|---|
 | PASS | Stereo: no L->R leakage through all stages, char 0 | R peak = -400.0 dBFS |
 | PASS | Stereo: no L->R leakage through all stages, char 10 | R peak = -400.0 dBFS |
-| PASS | Stereo: | pan position preserved (comp + limiter + clip), char 0 L-R balance = 6.0206 dB (in 6.0206) |
-| PASS | Stereo: | pan position preserved (comp + limiter + clip), char 5 L-R balance = 6.0206 dB (in 6.0206) |
-| PASS | Stereo: | pan position preserved (comp + limiter + clip), char 10 L-R balance = 6.0206 dB (in 6.0206) |
+| PASS | Stereo: pan position preserved (comp + limiter + clip), char 0 | L-R balance = 6.0206 dB (in 6.0206) |
+| PASS | Stereo: pan position preserved (comp + limiter + clip), char 5 | L-R balance = 6.0206 dB (in 6.0206) |
+| PASS | Stereo: pan position preserved (comp | + limiter + clip), char 10 L-R balance = 6.0206 dB (in 6.0206) |
 
 ### Truepeak
 
